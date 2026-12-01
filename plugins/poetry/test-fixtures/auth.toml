@@ -1,0 +1,7 @@
+[pypi-token]
+pypi = "pypi-fake_token_value"
+testpypi = "pypi-another_fake_token_value"
+
+[http-basic.mypypi]
+username = "fake_user"
+password = "fake_password"

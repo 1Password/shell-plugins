@@ -29,14 +29,15 @@ func APIToken() schema.CredentialType {
 				},
 			},
 			{
-				Name:                fieldname.Website,
-				MarkdownDescription: "Website used to authenticate for Python packages.",
+				Name:                fieldname.Repository,
+				MarkdownDescription: "Poetry repository name",
 			},
 		},
 		DefaultProvisioner: PoetryProvisioner(),
 		Importer: importer.TryAll(
-			importer.TryAllEnvVars(fieldname.Token, "POETRY_PYPI_TOKEN_PYPI", "POETRY_PYPI_TOKEN_TESTPYPI"),
-			TryPoetryConfigFile(),
+			TryPoetryEnvVars(),
+			importer.LinuxOnly(TryPoetryConfigFile("~/.config/pypoetry/auth.toml")),
+			importer.MacOnly(TryPoetryConfigFile("~/Library/Application Support/pypoetry/auth.toml")),
 		),
 	}
 }

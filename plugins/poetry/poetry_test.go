@@ -12,12 +12,12 @@ func TestPoetryCLIProvisioner(t *testing.T) {
 	plugintest.TestProvisioner(t, PoetryCLI().Uses[0].Provisioner, map[string]plugintest.ProvisionCase{
 		"sets Poetry env vars": {
 			ItemFields: map[sdk.FieldName]string{
-				fieldname.Token: "pypi-AgEIcHlwaS5vcmc",
+				fieldname.Token:      "pypi-AgEIcHlwaS5vcmc",
+				fieldname.Repository: "pypi",
 			},
 			ExpectedOutput: sdk.ProvisionOutput{
 				Environment: map[string]string{
-					"POETRY_PYPI_TOKEN_PYPI":     "pypi-AgEIcHlwaS5vcmc",
-					"POETRY_PYPI_TOKEN_TESTPYPI": "pypi-AgEIcHlwaS5vcmc",
+					"POETRY_PYPI_TOKEN_PYPI": "pypi-AgEIcHlwaS5vcmc",
 				},
 			},
 		},
