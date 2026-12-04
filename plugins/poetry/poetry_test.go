@@ -21,6 +21,17 @@ func TestPoetryCLIProvisioner(t *testing.T) {
 				},
 			},
 		},
+		"repository name with a dash": {
+			ItemFields: map[sdk.FieldName]string{
+				fieldname.Token:      "pypi-AgEIcHlwaS5vcmc",
+				fieldname.Repository: "my-repo",
+			},
+			ExpectedOutput: sdk.ProvisionOutput{
+				Environment: map[string]string{
+					"POETRY_PYPI_TOKEN_MY_REPO": "pypi-AgEIcHlwaS5vcmc",
+				},
+			},
+		},
 	})
 }
 
