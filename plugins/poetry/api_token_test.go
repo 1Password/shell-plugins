@@ -38,6 +38,27 @@ func TestAPITokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"environment variable with dash": {
+			Environment: map[string]string{
+				"POETRY_PYPI_TOKEN_MY_REPO": "pypi-flit123abc",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token:      "pypi-flit123abc",
+						fieldname.Repository: "my_repo",
+					},
+					NameHint: "my_repo",
+				},
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token:      "pypi-flit123abc",
+						fieldname.Repository: "my-repo",
+					},
+					NameHint: "my-repo",
+				},
+			},
+		},
 		"config file macos": {
 			OS: "darwin",
 			Files: map[string]string{

@@ -33,6 +33,16 @@ func TryPoetryEnvVars() sdk.Importer {
 					},
 					NameHint: importer.SanitizeNameHint(repo),
 				})
+				repoWithDashes := strings.ReplaceAll(repo, "_", "-")
+				if repoWithDashes != repo {
+					attempt.AddCandidate(sdk.ImportCandidate{
+						Fields: map[sdk.FieldName]string{
+							fieldname.Token:      value,
+							fieldname.Repository: repoWithDashes,
+						},
+						NameHint: importer.SanitizeNameHint(repoWithDashes),
+					})
+				}
 			}
 		}
 	}
