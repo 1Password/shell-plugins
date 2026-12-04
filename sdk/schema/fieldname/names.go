@@ -51,6 +51,7 @@ const (
 	ProjectID       = sdk.FieldName("Project ID")
 	Project         = sdk.FieldName("Project")
 	Region          = sdk.FieldName("Region")
+	Repository      = sdk.FieldName("Repository")
 	SSOAccountID    = sdk.FieldName("SSO Account ID")
 	SSORegion       = sdk.FieldName("SSO Region")
 	SSORoleName     = sdk.FieldName("SSO Role Name")
