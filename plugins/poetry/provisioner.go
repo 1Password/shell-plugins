@@ -16,7 +16,7 @@ const poetryTokenEnvVarPrefix = "POETRY_PYPI_TOKEN_"
 // poetryTokenEnvVar returns the name of the environment variable that the poetry CLI uses to
 // provision the API token for the package repository with the given name, e.g. "pypi" or "testpypi".
 func poetryTokenEnvVar(repositoryName string) string {
-	return fmt.Sprintf("%s%s", poetryTokenEnvVarPrefix, strings.ToUpper(repositoryName))
+	return fmt.Sprintf("%s%s", poetryTokenEnvVarPrefix, strings.ToUpper(strings.ReplaceAll(repositoryName, "-", "_")))
 }
 
 type poetryProvisioner struct{}
