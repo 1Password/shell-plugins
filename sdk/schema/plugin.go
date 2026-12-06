@@ -101,7 +101,7 @@ func (p Plugin) DeepValidate() []ValidationReport {
 	reports = append(reports, pluginReport)
 
 	for _, cred := range p.Credentials {
-		_, credReport := cred.Validate()
+		_, credReport := cred.validate(p.credentialHasExecutableProvisioner(cred))
 		reports = append(reports, credReport)
 	}
 
@@ -117,6 +117,18 @@ func (p Plugin) DeepValidate() []ValidationReport {
 	}
 
 	return reports
+}
+
+func (p Plugin) credentialHasExecutableProvisioner(credential CredentialType) bool {
+	for _, executable := range p.Executables {
+		for _, usage := range executable.Uses {
+			if usage.Name == credential.Name && usage.Provisioner != nil &&
+				(usage.Plugin == "" || usage.Plugin == p.Name) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // MarshalJSON returns the plugin's entry for the plugin registry JSON file. The entry describes the
