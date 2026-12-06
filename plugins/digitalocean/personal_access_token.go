@@ -39,6 +39,9 @@ func PersonalAccessToken() schema.CredentialType {
 			importer.MacOnly(
 				TryDigitalOceanConfigFile("~/Library/Application Support/doctl/config.yaml"),
 			),
+			importer.LinuxOnly(
+				TryDigitalOceanConfigFile("~/.config/doctl/config.yaml"),
+			),
 		),
 	}
 }
