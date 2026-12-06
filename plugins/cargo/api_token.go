@@ -42,6 +42,10 @@ func TryCargoConfigFile() sdk.Importer {
 			return
 		}
 
+		if config.Registry.Token == "" {
+			return
+		}
+
 		out.AddCandidate(sdk.ImportCandidate{
 			Fields: map[sdk.FieldName]string{
 				fieldname.Token: config.Registry.Token,
