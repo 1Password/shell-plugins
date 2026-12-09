@@ -79,7 +79,7 @@ func TryGitHubConfigFile() sdk.Importer {
 		}
 
 		for host, values := range config {
-			if strings.HasPrefix(values.Token, "ghp_") {
+			if strings.HasPrefix(values.Token, "ghp_") || strings.HasPrefix(values.Token, "github_pat_") {
 				candidate := sdk.ImportCandidate{
 					Fields: map[sdk.FieldName]string{
 						fieldname.Token: values.Token,

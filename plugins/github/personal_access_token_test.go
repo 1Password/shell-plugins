@@ -104,6 +104,18 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"GitHub config file with a fine-grained token": {
+			Files: map[string]string{
+				"~/.config/gh/hosts.yml": plugintest.LoadFixture(t, "hosts_fine_grained_token.yml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "github_pat_OYXGsaLFxgNy9msXs44LFNzg3wh0VsXRGycViVc0iKPOqczc1QKlB3ZVVrm5ESukqKR8nE3jzPBEXAMPLE",
+					},
+				},
+			},
+		},
 		"Not import gho_ tokens from GitHub config file": {
 			Files: map[string]string{
 				"~/.config/gh/hosts.yml": plugintest.LoadFixture(t, "hosts_gho_token.yml"),
