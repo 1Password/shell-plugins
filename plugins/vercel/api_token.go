@@ -2,6 +2,8 @@ package vercel
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -35,6 +37,7 @@ func APIToken() schema.CredentialType {
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
 			importer.MacOnly(TryVercelConfigFile("~/Library/Application Support/com.vercel.cli/auth.json")),
+			importer.LinuxOnly(tryVercelDataDirConfigFile()),
 			importer.LinuxOnly(TryVercelConfigFile("~/.config/com.vercel.cli/auth.json")),
 		),
 	}
@@ -42,6 +45,19 @@ func APIToken() schema.CredentialType {
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
 	"VERCEL_TOKEN": fieldname.Token,
+}
+
+// tryVercelDataDirConfigFile reads auth.json from the XDG data directory,
+// where the Vercel CLI stores it on Linux.
+func tryVercelDataDirConfigFile() sdk.Importer {
+	return func(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {
+		dataHome := os.Getenv("XDG_DATA_HOME")
+		if dataHome == "" {
+			dataHome = "~/.local/share"
+		}
+
+		TryVercelConfigFile(filepath.Join(dataHome, "com.vercel.cli", "auth.json"))(ctx, in, out)
+	}
 }
 
 func TryVercelConfigFile(path string) sdk.Importer {
