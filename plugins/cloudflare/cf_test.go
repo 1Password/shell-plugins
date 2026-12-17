@@ -47,12 +47,32 @@ func TestCFCLINeedsAuth(t *testing.T) {
 			Args:              []string{"auth", "scopes"},
 			ExpectedNeedsAuth: true,
 		},
+		"offline command name as flag value": {
+			Args:              []string{"accounts", "list", "--name", "docs"},
+			ExpectedNeedsAuth: true,
+		},
+		"dry-run flag explicitly false": {
+			Args:              []string{"deploy", "--dry-run=false"},
+			ExpectedNeedsAuth: true,
+		},
+		"local flag explicitly false": {
+			Args:              []string{"kv", "keys", "list", "--local=false"},
+			ExpectedNeedsAuth: true,
+		},
+		"dry-run flag after double dash": {
+			Args:              []string{"deploy", "--", "--dry-run"},
+			ExpectedNeedsAuth: true,
+		},
+		"local flag after double dash": {
+			Args:              []string{"dev", "--", "--local"},
+			ExpectedNeedsAuth: true,
+		},
 		"profile flag after double dash": {
 			Args:              []string{"deploy", "--", "--profile", "not-a-cf-flag"},
 			ExpectedNeedsAuth: true,
 		},
 
-		// Negative cases: help, version, empty args, offline commands, profile management, alternate auth flags
+		// Negative cases: help, version, empty args, offline commands/flags, profile management, alternate auth flags
 		"no args": {
 			Args:              []string{},
 			ExpectedNeedsAuth: false,
@@ -117,8 +137,28 @@ func TestCFCLINeedsAuth(t *testing.T) {
 			Args:              []string{"build"},
 			ExpectedNeedsAuth: false,
 		},
-		"migrate dry run": {
-			Args:              []string{"migrate", "--dry-run"},
+		"migrate": {
+			Args:              []string{"migrate"},
+			ExpectedNeedsAuth: false,
+		},
+		"api resource dry-run": {
+			Args:              []string{"d1", "create", "--name", "my-database", "--dry-run"},
+			ExpectedNeedsAuth: false,
+		},
+		"deploy dry-run": {
+			Args:              []string{"deploy", "--dry-run"},
+			ExpectedNeedsAuth: false,
+		},
+		"dry-run equals true": {
+			Args:              []string{"zones", "create", "--name", "example.com", "--dry-run=true"},
+			ExpectedNeedsAuth: false,
+		},
+		"kv local": {
+			Args:              []string{"kv", "keys", "list", "--local"},
+			ExpectedNeedsAuth: false,
+		},
+		"d1 migrations local equals true": {
+			Args:              []string{"d1", "migrations", "apply", "DB", "--local=true"},
 			ExpectedNeedsAuth: false,
 		},
 		"auth without subcommand": {
@@ -192,6 +232,14 @@ func TestCloudflareExecutables(t *testing.T) {
 		},
 		"profile flag": {
 			Args:              []string{"--profile=work", "zones", "list"},
+			ExpectedNeedsAuth: false,
+		},
+		"dry-run flag": {
+			Args:              []string{"d1", "create", "--name", "db", "--dry-run"},
+			ExpectedNeedsAuth: false,
+		},
+		"local flag": {
+			Args:              []string{"kv", "keys", "list", "--local"},
 			ExpectedNeedsAuth: false,
 		},
 	})

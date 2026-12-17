@@ -1,6 +1,7 @@
 package cloudflare
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/1Password/shell-plugins/sdk"
@@ -51,8 +52,23 @@ func cloudflareNeedsAuth() sdk.NeedsAuthentication {
 		needsauth.NotForCommand("auth", "activate"),
 		needsauth.NotForCommand("auth", "deactivate"),
 		needsauth.NotForCommand("auth", "delete"),
+		notForOfflineFlags(),
 		notForAlternateAuthFlags(),
 	)
+}
+
+// notForOfflineFlags skips token injection when --dry-run (prints the outgoing request
+// or validates the build locally without calling Cloudflare's API) or --local (operates
+// on local simulator state only) is passed before "--".
+func notForOfflineFlags() sdk.NeedsAuthentication {
+	return func(in sdk.NeedsAuthenticationInput) bool {
+		for _, arg := range argsBeforeTerminator(in.CommandArgs) {
+			if isTruthyBoolFlag(arg, "--dry-run") || isTruthyBoolFlag(arg, "--local") {
+				return false
+			}
+		}
+		return true
+	}
 }
 
 // notForAlternateAuthFlags skips token injection when the user explicitly selects
@@ -60,14 +76,22 @@ func cloudflareNeedsAuth() sdk.NeedsAuthentication {
 // because CLOUDFLARE_API_TOKEN takes higher precedence than --profile in cf.
 func notForAlternateAuthFlags() sdk.NeedsAuthentication {
 	return func(in sdk.NeedsAuthenticationInput) bool {
-		for _, arg := range in.CommandArgs {
-			if arg == "--" {
-				break
-			}
-			if arg == "--profile" || strings.HasPrefix(arg, "--profile=") || arg == "--temporary-account" {
+		for _, arg := range argsBeforeTerminator(in.CommandArgs) {
+			if arg == "--profile" || strings.HasPrefix(arg, "--profile=") || isTruthyBoolFlag(arg, "--temporary-account") {
 				return false
 			}
 		}
 		return true
 	}
+}
+
+func argsBeforeTerminator(args []string) []string {
+	if i := slices.Index(args, "--"); i >= 0 {
+		return args[:i]
+	}
+	return args
+}
+
+func isTruthyBoolFlag(arg, flag string) bool {
+	return arg == flag || arg == flag+"=true"
 }
