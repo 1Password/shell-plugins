@@ -204,6 +204,48 @@ func TestPluginDeepValidateWithTwoCredentialTypes(t *testing.T) {
 	}
 }
 
+func TestPluginDeepValidateAllowsExecutableProvisioner(t *testing.T) {
+	cases := map[string]struct {
+		plugin                   string
+		withProvisioner          bool
+		expectProvisionerFailure bool
+	}{
+		"implicit current plugin":   {withProvisioner: true},
+		"explicit current plugin":   {plugin: "example", withProvisioner: true},
+		"other plugin":              {plugin: "other", withProvisioner: true, expectProvisionerFailure: true},
+		"no executable provisioner": {expectProvisionerFailure: true},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			plugin := testPluginWithTwoCredentialTypes(t)
+			plugin.Credentials = plugin.Credentials[:1]
+			plugin.Executables[0].Uses = plugin.Executables[0].Uses[:1]
+			plugin.Credentials[0].DefaultProvisioner = nil
+			plugin.Executables[0].Uses[0].Plugin = tc.plugin
+			if tc.withProvisioner {
+				plugin.Executables[0].Uses[0].Provisioner = testProvisioner{}
+			}
+
+			reports := plugin.DeepValidate()
+			var credentialReport *ValidationReport
+			for i := range reports {
+				if reports[i].Heading == "Credential: Access Key" {
+					credentialReport = &reports[i]
+					break
+				}
+			}
+			require.NotNil(t, credentialReport)
+			failed := failedChecks(*credentialReport)
+			if tc.expectProvisionerFailure {
+				assert.Contains(t, failed, "Has a provisioner set")
+			} else {
+				assert.NotContains(t, failed, "Has a provisioner set")
+			}
+		})
+	}
+}
+
 func TestPluginMarshalJSON(t *testing.T) {
 	cases := map[string]struct {
 		modify   func(p *Plugin)
