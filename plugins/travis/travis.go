@@ -9,9 +9,9 @@ import (
 
 func TravisCICLI() schema.Executable {
 	return schema.Executable{
-		Name:      "Travis CI CLI",
-		Runs:      []string{"travis"},
-		DocsURL:   sdk.URL("https://github.com/travis-ci/travis.rb"),
+		Name:    "Travis CI CLI",
+		Runs:    []string{"travis"},
+		DocsURL: sdk.URL("https://github.com/travis-ci/travis.rb"),
 		NeedsAuth: needsauth.IfAll(
 			needsauth.NotForHelpOrVersion(),
 			needsauth.NotWithoutArgs(),
