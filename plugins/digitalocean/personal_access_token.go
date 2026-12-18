@@ -6,7 +6,6 @@ import (
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
-	"github.com/1Password/shell-plugins/sdk/provision"
 	"github.com/1Password/shell-plugins/sdk/schema"
 	"github.com/1Password/shell-plugins/sdk/schema/credname"
 	"github.com/1Password/shell-plugins/sdk/schema/fieldname"
@@ -32,9 +31,7 @@ func PersonalAccessToken() schema.CredentialType {
 				},
 			},
 		},
-		DefaultProvisioner: provision.EnvVars(map[string]sdk.FieldName{
-			"DIGITALOCEAN_ACCESS_TOKEN": fieldname.Token,
-		}),
+		DefaultProvisioner: DoctlProvisioner(),
 		Importer: importer.TryAll(
 			importer.TryAllEnvVars(fieldname.Token, "DIGITALOCEAN_ACCESS_TOKEN"),
 			importer.MacOnly(
@@ -56,11 +53,15 @@ func TryDigitalOceanConfigFile(path string) sdk.Importer {
 		}
 
 		if config.AccessToken != "" {
-			out.AddCandidate(sdk.ImportCandidate{
+			candidate := sdk.ImportCandidate{
 				Fields: map[sdk.FieldName]string{
 					fieldname.Token: config.AccessToken,
 				},
-			})
+			}
+			if len(config.AuthContexts) > 0 {
+				candidate.NameHint = "default"
+			}
+			out.AddCandidate(candidate)
 		}
 
 		contextNames := make([]string, 0, len(config.AuthContexts))

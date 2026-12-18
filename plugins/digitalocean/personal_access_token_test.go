@@ -55,6 +55,7 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 			},
 			ExpectedCandidates: []sdk.ImportCandidate{
 				{
+					NameHint: "default",
 					Fields: map[sdk.FieldName]string{
 						fieldname.Token: "dop_v1_tr33mpd5m8q9t3ncisqbceydi8dd2n60pl1yiycg97z25fkqffp8j6ycjexample",
 					},
@@ -99,6 +100,7 @@ func TestPersonalAccessTokenProvisioner(t *testing.T) {
 			ExpectedOutput: sdk.ProvisionOutput{
 				Environment: map[string]string{
 					"DIGITALOCEAN_ACCESS_TOKEN": "dop_v1_dk98ysntlv1045mdhneztbd4o1r3q8p0tndohkpfii5m6049a8lacaq4iexample",
+					"DIGITALOCEAN_CONTEXT":      "default",
 				},
 			},
 		},
