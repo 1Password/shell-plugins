@@ -9,7 +9,7 @@ func New() schema.Plugin {
 	return schema.Plugin{
 		Name: "dbt",
 		Platform: schema.PlatformInfo{
-			Name:     "DBT",
+			Name:     "dbt",
 			Homepage: sdk.URL("https://www.getdbt.com"),
 		},
 		Credentials: []schema.CredentialType{

@@ -10,6 +10,10 @@ import (
 
 func TestDatabaseCredentialsProvisioner(t *testing.T) {
 	plugintest.TestProvisioner(t, DatabaseCredentials().DefaultProvisioner, map[string]plugintest.ProvisionCase{
+		"password only": {
+			ItemFields:     map[sdk.FieldName]string{fieldname.Password: "dummyEXAMPLE"},
+			ExpectedOutput: sdk.ProvisionOutput{Environment: map[string]string{"DBT_ENV_SECRET_PASSWORD": "dummyEXAMPLE"}},
+		},
 		"default": {
 			ItemFields: map[sdk.FieldName]string{
 				fieldname.Host:     "examplecluster.abc123xyz789.us-west-1.redshift.amazonaws.com",
@@ -20,11 +24,11 @@ func TestDatabaseCredentialsProvisioner(t *testing.T) {
 			},
 			ExpectedOutput: sdk.ProvisionOutput{
 				Environment: map[string]string{
-					"DBT_HOST":     "examplecluster.abc123xyz789.us-west-1.redshift.amazonaws.com",
-					"DBT_PORT":     "5439",
-					"DBT_USER":     "awsuser",
-					"DBT_PASSWORD": "my_password",
-					"DBT_DB":       "dev",
+					"DBT_HOST":                "examplecluster.abc123xyz789.us-west-1.redshift.amazonaws.com",
+					"DBT_PORT":                "5439",
+					"DBT_USER":                "awsuser",
+					"DBT_ENV_SECRET_PASSWORD": "my_password",
+					"DBT_DB":                  "dev",
 				},
 			},
 		},
@@ -33,13 +37,17 @@ func TestDatabaseCredentialsProvisioner(t *testing.T) {
 
 func TestDatabaseCredentialsImporter(t *testing.T) {
 	plugintest.TestImporter(t, DatabaseCredentials().Importer, map[string]plugintest.ImportCase{
+		"password only": {
+			Environment:        map[string]string{"DBT_ENV_SECRET_PASSWORD": "dummyEXAMPLE"},
+			ExpectedCandidates: []sdk.ImportCandidate{{Fields: map[sdk.FieldName]string{fieldname.Password: "dummyEXAMPLE"}}},
+		},
 		"default": {
 			Environment: map[string]string{
-				"DBT_HOST":     "examplecluster.abc123xyz789.us-west-1.redshift.amazonaws.com",
-				"DBT_PORT":     "5439",
-				"DBT_USER":     "awsuser",
-				"DBT_PASSWORD": "my_password",
-				"DBT_DB":       "dev",
+				"DBT_HOST":                "examplecluster.abc123xyz789.us-west-1.redshift.amazonaws.com",
+				"DBT_PORT":                "5439",
+				"DBT_USER":                "awsuser",
+				"DBT_ENV_SECRET_PASSWORD": "my_password",
+				"DBT_DB":                  "dev",
 			},
 			ExpectedCandidates: []sdk.ImportCandidate{
 				{

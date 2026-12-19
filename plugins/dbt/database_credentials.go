@@ -12,31 +12,31 @@ import (
 func DatabaseCredentials() schema.CredentialType {
 	return schema.CredentialType{
 		Name:    credname.DatabaseCredentials,
-		DocsURL: sdk.URL("https://docs.getdbt.com/docs/core/connect-data-platform/redshift-setup#password-based-authentication"),
+		DocsURL: sdk.URL("https://docs.getdbt.com/reference/dbt-jinja-functions/env_var"),
 		Fields: []schema.CredentialField{
 			{
 				Name:                fieldname.Host,
-				MarkdownDescription: "Host to connect to.",
+				MarkdownDescription: "Database host (DBT_HOST).",
 				Optional:            true,
 			},
 			{
 				Name:                fieldname.Port,
-				MarkdownDescription: "Port used to connect to.",
+				MarkdownDescription: "Database port (DBT_PORT). Convert it to a number in profiles.yml.",
 				Optional:            true,
 			},
 			{
 				Name:                fieldname.User,
-				MarkdownDescription: "User to authenticate as.",
+				MarkdownDescription: "Database user (DBT_USER).",
 				Optional:            true,
 			},
 			{
 				Name:                fieldname.Password,
-				MarkdownDescription: "Password used to authenticate to.",
+				MarkdownDescription: "Database password. Reference it in profiles.yml with {{ env_var('DBT_ENV_SECRET_PASSWORD') }}.",
 				Secret:              true,
 			},
 			{
 				Name:                fieldname.Database,
-				MarkdownDescription: "Database name to connect to.",
+				MarkdownDescription: "Database name (DBT_DB).",
 				Optional:            true,
 			},
 		},
@@ -46,9 +46,9 @@ func DatabaseCredentials() schema.CredentialType {
 }
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
-	"DBT_HOST":     fieldname.Host,
-	"DBT_PORT":     fieldname.Port,
-	"DBT_USER":     fieldname.User,
-	"DBT_PASSWORD": fieldname.Password,
-	"DBT_DB":       fieldname.Database,
+	"DBT_HOST":                fieldname.Host,
+	"DBT_PORT":                fieldname.Port,
+	"DBT_USER":                fieldname.User,
+	"DBT_ENV_SECRET_PASSWORD": fieldname.Password,
+	"DBT_DB":                  fieldname.Database,
 }

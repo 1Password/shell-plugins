@@ -18,7 +18,8 @@ func dbtCLI() schema.Executable {
 		),
 		Uses: []schema.CredentialUsage{
 			{
-				Name: credname.DatabaseCredentials,
+				Name:        credname.DatabaseCredentials,
+				Description: "Database credentials referenced by env_var() in your dbt profiles.yml",
 			},
 		},
 	}
