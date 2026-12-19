@@ -12,25 +12,25 @@ import (
 )
 
 func TestAPIClientCredentialsProvisioner(t *testing.T) {
-	plugintest.TestProvisioner(t, AkamaiCLI().Uses[0].Provisioner, map[string]plugintest.ProvisionCase{
-		"default": {
-			ItemFields: map[sdk.FieldName]string{
-				fieldname.ClientSecret: "abcdE23FNkBxy456z25qx9Yp5CPUxlEfQeTDkfh4QA=I",
-				fieldname.Host:         "akab-lmn789n2k53w7qrs-nfkxaa4lfk3kd6ym.luna.akamaiapis.net",
-				fieldname.AccessToken:  "akab-zyx987xa6osbli4k-e7jf5ikib5jknes3",
-				fieldname.ClientToken:  "akab-nomoflavjuc4422e-fa2xznerxrm3teg7",
+	c := plugintest.ProvisionCase{
+		ItemFields: map[sdk.FieldName]string{
+			fieldname.ClientSecret: "abcdE23FNkBxy456z25qx9Yp5CPUxlEfQeTDkfh4QA=I",
+			fieldname.Host:         "akab-lmn789n2k53w7qrs-nfkxaa4lfk3kd6ym.luna.akamaiapis.net",
+			fieldname.AccessToken:  "akab-zyx987xa6osbli4k-e7jf5ikib5jknes3",
+			fieldname.ClientToken:  "akab-nomoflavjuc4422e-fa2xznerxrm3teg7",
+		},
+		ExpectedOutput: sdk.ProvisionOutput{
+			Files: map[string]sdk.OutputFile{
+				"/tmp/.edgerc": {Contents: []byte(plugintest.LoadFixture(t, ".edgerc-single"))},
 			},
-			ExpectedOutput: sdk.ProvisionOutput{
-				CommandLine: []string{"--edgerc", "/tmp/.edgerc", "--section", "default"},
-				Files: map[string]sdk.OutputFile{
-					"/tmp/.edgerc": {Contents: []byte(plugintest.LoadFixture(t, ".edgerc-single"))},
-				},
-				Environment: map[string]string{
-					"EDGERC": "/tmp/.edgerc",
-				},
+			Environment: map[string]string{
+				"EDGERC": "/tmp/.edgerc",
 			},
 		},
-	})
+	}
+	plugintest.TestProvisioner(t, APIClientCredentials().DefaultProvisioner, map[string]plugintest.ProvisionCase{"default without CLI flags": c})
+	c.ExpectedOutput.CommandLine = []string{"--edgerc", "/tmp/.edgerc", "--section", "default"}
+	plugintest.TestProvisioner(t, AkamaiCLI().Uses[0].Provisioner, map[string]plugintest.ProvisionCase{"akamai CLI": c})
 }
 
 func TestConfigFileRejectsLineBreaks(t *testing.T) {
