@@ -49,5 +49,11 @@ func TestAPITokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"config file without registry token": {
+			Files: map[string]string{
+				"~/.cargo/credentials.toml": plugintest.LoadFixture(t, "credentials-no-token.toml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
 	})
 }
