@@ -75,11 +75,7 @@ func APIClientCredentials() schema.CredentialType {
 		},
 		DefaultProvisioner: provision.TempFile(configFile,
 			provision.Filename(".edgerc"),
-			provision.AddArgs(
-				"--edgerc", "{{ .Path }}",
-				"--section", "default",
-			),
-			provision.SetPathAsEnvVar("EDGERC"), // for Akamai Terraform provider
+			provision.SetPathAsEnvVar("EDGERC"),
 		),
 		Importer: importer.TryAll(
 			TryAkamaiConfigFile(),
