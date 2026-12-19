@@ -15,6 +15,8 @@ func AWSDynamodbDynein() schema.Executable {
 		NeedsAuth: needsauth.IfAll(
 			needsauth.NotForHelpOrVersion(),
 			needsauth.NotWithoutArgs(),
+			needsauth.NotForCommand("config"),
+			needsauth.NotForExactArgs("--third-party-attribution"),
 		),
 		Uses: []schema.CredentialUsage{
 			{
