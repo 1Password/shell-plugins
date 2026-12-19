@@ -41,6 +41,20 @@ func TestAccessKeyImporter(t *testing.T) {
 				},
 			},
 		},
+		"only complete profiles": {
+			Files: map[string]string{"~/.prefect/profiles.toml": `
+[profiles.local]
+PREFECT_API_URL = "http://localhost:4200/api"
+[profiles.partial]
+PREFECT_API_KEY = "dummyEXAMPLE"
+[profiles.work]
+PREFECT_API_URL = "https://prefect.example.com/api"
+PREFECT_API_KEY = "workEXAMPLE"
+`},
+			ExpectedCandidates: []sdk.ImportCandidate{{NameHint: "work", Fields: map[sdk.FieldName]string{
+				fieldname.APIKey: "workEXAMPLE", fieldname.URL: "https://prefect.example.com/api",
+			}}},
+		},
 		"configfile in homedir": {
 			Files: map[string]string{
 				"~/.prefect/profiles.toml": plugintest.LoadFixture(t, "profiles.toml"),

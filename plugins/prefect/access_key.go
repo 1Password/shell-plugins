@@ -14,7 +14,7 @@ import (
 func AccessKey() schema.CredentialType {
 	return schema.CredentialType{
 		Name:          credname.AccessKey,
-		DocsURL:       sdk.URL("https://docs.prefect.io/cloud/users/api-keys/"),
+		DocsURL:       sdk.URL("https://www.prefect.io/docs/v3/how-to-guides/cloud/manage-users/api-keys"),
 		ManagementURL: sdk.URL("https://app.prefect.cloud/my/api-keys"),
 		Fields: []schema.CredentialField{
 			{
@@ -40,6 +40,7 @@ func AccessKey() schema.CredentialType {
 		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
+			TryPrefectConfigFile("~/.prefect/profiles.toml"),
 		)}
 }
 
@@ -51,7 +52,10 @@ func TryPrefectConfigFile(path string) sdk.Importer {
 			return
 		}
 
-		for profileName, configProfile := range config.Profile {
+		for profileName, configProfile := range config.Profiles {
+			if configProfile.APIKey == "" || configProfile.URL == "" {
+				continue
+			}
 			out.AddCandidate(sdk.ImportCandidate{
 				Fields: map[sdk.FieldName]string{
 					fieldname.APIKey: configProfile.APIKey,
@@ -69,7 +73,7 @@ type ConfigProfile struct {
 }
 
 type Config struct {
-	Profile map[string]ConfigProfile
+	Profiles map[string]ConfigProfile `toml:"profiles"`
 }
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
