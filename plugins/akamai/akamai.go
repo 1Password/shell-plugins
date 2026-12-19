@@ -34,7 +34,7 @@ func AkamaiCLI() schema.Executable {
 						"--edgerc", "{{ .Path }}",
 						"--section", "default",
 					),
-					provision.SetPathAsEnvVar("EDGERC"), // for Akamai Terraform provider
+					provision.SetPathAsEnvVar("AKAMAI_EDGERC"),
 				),
 			},
 		},

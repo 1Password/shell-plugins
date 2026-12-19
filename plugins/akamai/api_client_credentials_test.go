@@ -29,6 +29,7 @@ func TestAPIClientCredentialsProvisioner(t *testing.T) {
 		},
 	}
 	plugintest.TestProvisioner(t, APIClientCredentials().DefaultProvisioner, map[string]plugintest.ProvisionCase{"default without CLI flags": c})
+	c.ExpectedOutput.Environment = map[string]string{"AKAMAI_EDGERC": "/tmp/.edgerc"}
 	c.ExpectedOutput.CommandLine = []string{"--edgerc", "/tmp/.edgerc", "--section", "default"}
 	plugintest.TestProvisioner(t, AkamaiCLI().Uses[0].Provisioner, map[string]plugintest.ProvisionCase{"akamai CLI": c})
 }
