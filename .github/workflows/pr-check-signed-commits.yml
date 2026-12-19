@@ -1,16 +1,21 @@
-name: Check signed commits in PR 
+name: Check signed commits in PR
 on: pull_request_target
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Check signed commits in PR 
+    name: Check signed commits in PR
     permissions:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - name: Check out code
-        uses: actions/checkout@v3
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
 
       - name: Check signed commits in PR
-        uses: 1Password/check-signed-commits-action@v1
+        uses: 1Password/check-signed-commits-action@ed2885f3ed2577a4f5d3c3fe895432a557d23d52 # v1.2.0
