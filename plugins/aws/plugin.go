@@ -23,6 +23,7 @@ func New() schema.Plugin {
 			eksctlCLI(),
 			awslogsCLI(),
 			AWSDynamodbDynein(),
+			ServerlessCLI(),
 		},
 	}
 }
