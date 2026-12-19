@@ -14,10 +14,14 @@ func New() schema.Plugin {
 		},
 		Credentials: []schema.CredentialType{
 			AccessKey(),
+			SSOProfile(),
 		},
 		Executables: []schema.Executable{
 			AWSCLI(),
 			AWSCDKToolkit(),
+			AWSSAMCLI(),
+			eksctlCLI(),
+			awslogsCLI(),
 			AWSDynamodbDynein(),
 		},
 	}
