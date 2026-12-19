@@ -2,6 +2,8 @@ package shodan
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -33,7 +35,7 @@ func APIKey() schema.CredentialType {
 		},
 		DefaultProvisioner: provision.TempFile(
 			provision.FieldAsFile(fieldname.APIKey),
-			provision.AtFixedPath("~/.shodan/api_key"),
+			provision.AtFixedPath(apiKeyPath()),
 		),
 		Importer: importer.TryAll(
 			TryShodanConfigFile("~/.shodan/api_key"),
@@ -55,4 +57,15 @@ func TryShodanConfigFile(configPath string) sdk.Importer {
 			},
 		})
 	})
+}
+
+// Shodan prefers the legacy directory whenever it exists, even if empty.
+// Creating it on a new installation would hide the current configuration.
+func apiKeyPath() string {
+	if home, err := os.UserHomeDir(); err == nil {
+		if _, err := os.Stat(filepath.Join(home, ".shodan")); err == nil {
+			return "~/.shodan/api_key"
+		}
+	}
+	return "~/.config/shodan/api_key"
 }

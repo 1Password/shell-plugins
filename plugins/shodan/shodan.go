@@ -15,7 +15,9 @@ func ShodanCLI() schema.Executable {
 		NeedsAuth: needsauth.IfAll(
 			needsauth.NotForHelpOrVersion(),
 			needsauth.NotWithoutArgs(),
-			needsauth.NotForExactArgs("init"),
+			needsauth.NotForCommand("init"),
+			needsauth.NotForCommand("parse"),
+			needsauth.NotForCommand("convert"),
 		),
 		Uses: []schema.CredentialUsage{
 			{
