@@ -34,6 +34,19 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"glab config file on macOS": {
+			OS: "darwin",
+			Files: map[string]string{
+				"~/Library/Application Support/glab-cli/config.yml": plugintest.LoadFixture(t, "glab-config.yaml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "glpat-sJy3L26ZNW7A3EXAMPLE",
+					},
+				},
+			},
+		},
 		"glab config file with self-hosted instance": {
 			Files: map[string]string{
 				"~/.config/glab-cli/config.yml": plugintest.LoadFixture(t, "glab-config-self-hosted.yaml"),
