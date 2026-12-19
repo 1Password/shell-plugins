@@ -13,7 +13,7 @@ func TerragruntCLI() schema.Executable {
 		DocsURL: sdk.URL("https://terragrunt.gruntwork.io/docs/reference/cli-options/"),
 		NeedsAuth: needsauth.IfAll(
 			needsauth.NotForHelpOrVersion(),
-			needsauth.NotWithoutArgs(),
+			needsProjectCredentials,
 		),
 		Uses: []schema.CredentialUsage{
 			{
@@ -24,25 +24,52 @@ func TerragruntCLI() schema.Executable {
 					AllowMultiple:         true,
 				},
 				Optional: true,
-				NeedsAuth: needsauth.IfAny(
-					needsauth.ForCommand("refresh"),
-					needsauth.ForCommand("init"),
-					needsauth.ForCommand("state", "list"),
-					needsauth.ForCommand("plan"),
-					needsauth.ForCommand("apply"),
-					needsauth.ForCommand("destroy"),
-					needsauth.ForCommand("import"),
-					needsauth.ForCommand("test"),
-					needsauth.ForCommand("output-module-groups"),
-					needsauth.ForCommand("output-module-groups", "apply"),
-					needsauth.ForCommand("output-module-groups", "destroy"),
-					needsauth.ForCommand("run-all", "plan"),
-					needsauth.ForCommand("run-all", "apply"),
-					needsauth.ForCommand("run-all", "output"),
-					needsauth.ForCommand("run-all", "destroy"),
-					needsauth.ForCommand("run-all", "validate"),
-				),
-			},
-		},
+			}}}
+}
+
+// Match the command in its expected position so an argument to exec or a
+// flag value cannot enable project credentials.
+func needsProjectCredentials(in sdk.NeedsAuthenticationInput) bool {
+	args := in.CommandArgs
+	for len(args) > 0 {
+		switch args[0] {
+		case "--non-interactive", "--no-color":
+			args = args[1:]
+		case "--working-dir":
+			if len(args) < 2 {
+				return false
+			}
+			args = args[2:]
+		default:
+			return projectCommand(args)
+		}
 	}
+	return false
+}
+
+func projectCommand(args []string) bool {
+	switch args[0] {
+	case "run":
+		args = args[1:]
+		if len(args) > 0 && args[0] == "--all" {
+			args = args[1:]
+		}
+		if len(args) > 0 && args[0] == "--" {
+			args = args[1:]
+		}
+	case "run-all":
+		args = args[1:]
+	case "output-module-groups":
+		return true
+	}
+	if len(args) == 0 {
+		return false
+	}
+	switch args[0] {
+	case "init", "refresh", "plan", "apply", "destroy", "import", "test", "output", "validate":
+		return true
+	case "state":
+		return len(args) > 1 && args[1] == "list"
+	}
+	return false
 }
