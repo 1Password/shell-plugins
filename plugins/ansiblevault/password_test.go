@@ -30,7 +30,12 @@ func TestPasswordProvisioner(t *testing.T) {
 
 func TestPasswordImporter(t *testing.T) {
 	plugintest.TestImporter(t, Password().Importer, map[string]plugintest.ImportCase{
+		"no configured file": {
+			Environment: map[string]string{"ANSIBLE_VAULT_PASSWORD_FILE": ""},
+			Files:       map[string]string{"~/.ansible-vault": "unrelated"},
+		},
 		"default": {
+			Environment: map[string]string{"ANSIBLE_VAULT_PASSWORD_FILE": "~/.ansible-vault"},
 			Files: map[string]string{
 				"~/.ansible-vault": plugintest.LoadFixture(t, ".ansible-vault"),
 			},
