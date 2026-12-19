@@ -1,4 +1,4 @@
-package localstack
+package railway
 
 import (
 	"testing"
@@ -8,31 +8,31 @@ import (
 	"github.com/1Password/shell-plugins/sdk/schema/fieldname"
 )
 
-func TestAPIKeyProvisioner(t *testing.T) {
-	plugintest.TestProvisioner(t, APIKey().DefaultProvisioner, map[string]plugintest.ProvisionCase{
+func TestAPITokenProvisioner(t *testing.T) {
+	plugintest.TestProvisioner(t, APIToken().DefaultProvisioner, map[string]plugintest.ProvisionCase{
 		"default": {
 			ItemFields: map[sdk.FieldName]string{
-				fieldname.APIKey: "SzCEXAMPLE",
+				fieldname.Token: "abcdefghijklm-1234567890-example",
 			},
 			ExpectedOutput: sdk.ProvisionOutput{
 				Environment: map[string]string{
-					"LOCALSTACK_API_KEY": "SzCEXAMPLE",
+					"RAILWAY_API_TOKEN": "abcdefghijklm-1234567890-example",
 				},
 			},
 		},
 	})
 }
 
-func TestAPIKeyImporter(t *testing.T) {
-	plugintest.TestImporter(t, APIKey().Importer, map[string]plugintest.ImportCase{
+func TestAPITokenImporter(t *testing.T) {
+	plugintest.TestImporter(t, APIToken().Importer, map[string]plugintest.ImportCase{
 		"environment": {
 			Environment: map[string]string{
-				"LOCALSTACK_API_KEY": "SzCEXAMPLE",
+				"RAILWAY_API_TOKEN": "abcdefghijklm-1234567890-example",
 			},
 			ExpectedCandidates: []sdk.ImportCandidate{
 				{
 					Fields: map[sdk.FieldName]string{
-						fieldname.APIKey: "SzCEXAMPLE",
+						fieldname.Token: "abcdefghijklm-1234567890-example",
 					},
 				},
 			},
