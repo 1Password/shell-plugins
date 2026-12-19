@@ -11,8 +11,8 @@ import (
 
 func DatabaseCredentials() schema.CredentialType {
 	return schema.CredentialType{
-		Name:          credname.DatabaseCredentials,
-		DocsURL:       sdk.URL("https://sqitch.org/docs/manual/sqitch-authentication/"),
+		Name:    credname.DatabaseCredentials,
+		DocsURL: sdk.URL("https://sqitch.org/docs/manual/sqitch-authentication/"),
 		Fields: []schema.CredentialField{
 			{
 				Name:                fieldname.Password,
