@@ -2,6 +2,8 @@ package akamai
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -71,22 +73,44 @@ func APIClientCredentials() schema.CredentialType {
 				},
 			},
 		},
-		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
+		DefaultProvisioner: provision.TempFile(configFile,
+			provision.Filename(".edgerc"),
+			provision.SetPathAsEnvVar("EDGERC"),
+		),
 		Importer: importer.TryAll(
 			TryAkamaiConfigFile(),
 		)}
 }
 
-// Akamai's edgegrid library (used by the Akamai CLI and its sub-packages) checks these
-// environment variables before falling back to the ~/.edgerc file. Using them avoids
-// relying on command-line flag injection, which several Akamai CLI packages (e.g. cli-gtm)
-// don't parse correctly when the flags are appended after the subcommand.
-// See: https://github.com/akamai/AkamaiOPEN-edgegrid-golang/blob/master/pkg/edgegrid/config.go
-var defaultEnvVarMapping = map[string]sdk.FieldName{
-	"AKAMAI_HOST":          fieldname.Host,
-	"AKAMAI_CLIENT_TOKEN":  fieldname.ClientToken,
-	"AKAMAI_CLIENT_SECRET": fieldname.ClientSecret,
-	"AKAMAI_ACCESS_TOKEN":  fieldname.AccessToken,
+func configFile(in sdk.ProvisionInput) ([]byte, error) {
+	fields := []struct {
+		name sdk.FieldName
+		key  string
+	}{
+		{fieldname.ClientSecret, "client_secret"},
+		{fieldname.Host, "host"},
+		{fieldname.AccessToken, "access_token"},
+		{fieldname.ClientToken, "client_token"},
+	}
+
+	var contents strings.Builder
+	contents.WriteString("[default]\n")
+
+	for _, field := range fields {
+		value, ok := in.ItemFields[field.name]
+		if !ok {
+			continue
+		}
+		// INI parsers ignore surrounding whitespace, so trimming it only drops
+		// harmless leading or trailing line breaks, such as from a paste.
+		value = strings.TrimSpace(value)
+		if strings.ContainsAny(value, "\r\n") {
+			return nil, fmt.Errorf("line breaks are not allowed in the Akamai %q field", field.name)
+		}
+		contents.WriteString(field.key + " = " + value + "\n")
+	}
+
+	return []byte(contents.String()), nil
 }
 
 // Load credentials from the ~/.edgerc file.

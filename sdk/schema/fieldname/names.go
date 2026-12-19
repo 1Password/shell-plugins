@@ -51,8 +51,15 @@ const (
 	ProjectID       = sdk.FieldName("Project ID")
 	Project         = sdk.FieldName("Project")
 	Region          = sdk.FieldName("Region")
+	Repository      = sdk.FieldName("Repository")
+	SSOAccountID    = sdk.FieldName("SSO Account ID")
+	SSORegion       = sdk.FieldName("SSO Region")
+	SSORoleName     = sdk.FieldName("SSO Role Name")
+	SSOSession      = sdk.FieldName("SSO Session")
+	SSOStartURL     = sdk.FieldName("SSO Start URL")
 	Secret          = sdk.FieldName("Secret")
 	SecretAccessKey = sdk.FieldName("Secret Access Key")
+	Space           = sdk.FieldName("Space")
 	Subdomain       = sdk.FieldName("Subdomain")
 	Token           = sdk.FieldName("Token")
 	URL             = sdk.FieldName("URL")
@@ -108,8 +115,14 @@ func ListAll() []sdk.FieldName {
 		ProjectID,
 		Project,
 		Region,
+		SSOAccountID,
+		SSORegion,
+		SSORoleName,
+		SSOSession,
+		SSOStartURL,
 		Secret,
 		SecretAccessKey,
+		Space,
 		Token,
 		URL,
 		User,
