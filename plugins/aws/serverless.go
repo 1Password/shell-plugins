@@ -9,12 +9,14 @@ import (
 
 func ServerlessCLI() schema.Executable {
 	return schema.Executable{
-		Name:      "Serverless CLI",
-		Runs:      []string{"serverless"},
-		DocsURL:   sdk.URL("https://www.serverless.com/framework/docs/getting-started"),
+		Name:    "Serverless CLI",
+		Runs:    []string{"serverless"},
+		DocsURL: sdk.URL("https://www.serverless.com/framework/docs/getting-started"),
 		NeedsAuth: needsauth.IfAll(
 			needsauth.NotForHelpOrVersion(),
 			needsauth.NotWithoutArgs(),
+			needsauth.NotForCommand("login"),
+			needsauth.NotForCommand("logout"),
 		),
 		Uses: []schema.CredentialUsage{
 			{
