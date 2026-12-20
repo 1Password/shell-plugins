@@ -49,22 +49,27 @@ func TryCachixConfigFile() sdk.Importer {
 		var token string
 
 		fileString := contents.ToString()
-		// The dhall config file contains a single block with variables inside
-		fileString = strings.Trim(fileString, "{}")
 		// Remove spaces to make parsing simpler
 		fileString = strings.Join(strings.Fields(fileString), "")
+		// The dhall config file contains a single block with variables inside
+		fileString = strings.TrimPrefix(fileString, "{")
+		fileString = strings.TrimSuffix(fileString, "}")
 		// Split fields into separate strings
 		keyVals := strings.Split(fileString, ",")
 
 		for i := range keyVals {
-			kvPair := strings.Split(keyVals[i], "=")
-			if len(kvPair) != 2 {
+			key, val, ok := strings.Cut(keyVals[i], "=")
+			if !ok {
 				continue
 			}
-			kvPair[1] = strings.Trim(kvPair[1], "\"")
-			if strings.Contains(kvPair[0], "authToken") {
-				token = kvPair[1]
+			val = strings.Trim(val, "\"")
+			if key == "authToken" {
+				token = val
 			}
+		}
+
+		if token == "" {
+			return
 		}
 
 		out.AddCandidate(sdk.ImportCandidate{
