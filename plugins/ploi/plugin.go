@@ -16,7 +16,7 @@ func New() schema.Plugin {
 			APIToken(),
 		},
 		Executables: []schema.Executable{
-			PloiCLICLI(),
+			PloiCLI(),
 		},
 	}
 }

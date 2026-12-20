@@ -51,3 +51,17 @@ func TestAPITokenImporter(t *testing.T) {
 		},
 	})
 }
+
+func TestPloiNeedsAuth(t *testing.T) {
+	plugintest.TestNeedsAuth(t, PloiCLI().NeedsAuth, map[string]plugintest.NeedsAuthCase{
+		"no command":     {},
+		"help":           {Args: []string{"deploy", "--help"}},
+		"version":        {Args: []string{"--version"}},
+		"list commands":  {Args: []string{"list"}},
+		"token setup":    {Args: []string{"token"}},
+		"token override": {Args: []string{"token", "--force"}},
+		"global flags":   {Args: []string{"--no-interaction", "token"}},
+		"servers":        {Args: []string{"server:list"}, ExpectedNeedsAuth: true},
+		"deployment":     {Args: []string{"deploy"}, ExpectedNeedsAuth: true},
+	})
+}
