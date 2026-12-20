@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 )
@@ -68,13 +69,7 @@ func (p Plugin) Validate() (bool, ValidationReport) {
 
 	report.AddCheck(ValidationCheck{
 		Description: "Has a credential type or executable defined",
-		Assertion:   len(p.Credentials) > 0 && len(p.Executables) > 0,
-		Severity:    ValidationSeverityError,
-	})
-
-	report.AddCheck(ValidationCheck{
-		Description: "Has no more than one credential type defined. Plugins with multiple credential types are not supported yet",
-		Assertion:   len(p.Credentials) == 1,
+		Assertion:   len(p.Credentials) > 0 || len(p.Executables) > 0,
 		Severity:    ValidationSeverityError,
 	})
 
@@ -82,6 +77,18 @@ func (p Plugin) Validate() (bool, ValidationReport) {
 		Description: "Credentials referenced in executables are included in the same plugin definition",
 		Assertion:   CredentialReferencesInCredentialList(p),
 		Severity:    ValidationSeverityError,
+	})
+
+	report.AddCheck(ValidationCheck{
+		Description: "Credentials are uniquely identifiable inside a plugin",
+		Assertion:   NoDuplicateCredentials(p),
+		Severity:    ValidationSeverityError,
+	})
+
+	report.AddCheck(ValidationCheck{
+		Description: "If more than one credential type is defined, each one is used by at least one executable",
+		Assertion:   AllCredentialsUsedWhenMultipleDefined(p),
+		Severity:    ValidationSeverityWarning,
 	})
 
 	return report.IsValid(), report
@@ -101,7 +108,41 @@ func (p Plugin) DeepValidate() []ValidationReport {
 	for _, exe := range p.Executables {
 		_, exeReport := exe.Validate()
 		reports = append(reports, exeReport)
+
+		for _, usage := range exe.Uses {
+			_, usageReport := usage.Validate()
+			usageReport.Heading = fmt.Sprintf("Executable %s: %s", exe.Name, usageReport.Heading)
+			reports = append(reports, usageReport)
+		}
 	}
 
 	return reports
+}
+
+// MarshalJSON returns the plugin's entry for the plugin registry JSON file. The entry describes the
+// platform, not the individual credential types, so a plugin gets one entry no matter how many
+// credential types it defines.
+func (p Plugin) MarshalJSON() ([]byte, error) {
+	if len(p.Credentials) == 0 {
+		return nil, nil
+	}
+	plugin := struct {
+		PlatformName  string `json:"platform_name"`
+		ManagementURL string `json:"management_url,omitempty"`
+	}{
+		PlatformName:  p.Platform.Name,
+		ManagementURL: p.managementURL(),
+	}
+	return json.Marshal(plugin)
+}
+
+// managementURL returns the management URL of the first credential type that has one, or an empty
+// string if none of the plugin's credential types do.
+func (p Plugin) managementURL() string {
+	for _, credential := range p.Credentials {
+		if credential.ManagementURL != nil {
+			return credential.ManagementURL.String()
+		}
+	}
+	return ""
 }
