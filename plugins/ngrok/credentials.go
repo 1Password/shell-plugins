@@ -70,15 +70,25 @@ func TryngrokConfigFile(path string) sdk.Importer {
 			return
 		}
 
-		if config.AuthToken == "" || config.APIKey == "" || config.Version == "" {
+		// Config format version 3 nests the credentials under "agent".
+		authToken, apiKey := config.AuthToken, config.APIKey
+		if authToken == "" {
+			authToken, apiKey = config.Agent.AuthToken, config.Agent.APIKey
+		}
+
+		if authToken == "" {
 			return
 		}
 
+		fields := map[sdk.FieldName]string{
+			fieldname.Authtoken: authToken,
+		}
+		if apiKey != "" {
+			fields[fieldname.APIKey] = apiKey
+		}
+
 		out.AddCandidate(sdk.ImportCandidate{
-			Fields: map[sdk.FieldName]string{
-				fieldname.Authtoken: config.AuthToken,
-				fieldname.APIKey:    config.APIKey,
-			},
+			Fields: fields,
 		})
 	})
 }
@@ -88,4 +98,8 @@ type Config struct {
 	AuthToken string `yaml:"authtoken"`
 	APIKey    string `yaml:"api_key"`
 	Version   string `yaml:"version"`
+	Agent     struct {
+		AuthToken string `yaml:"authtoken"`
+		APIKey    string `yaml:"api_key"`
+	} `yaml:"agent"`
 }
