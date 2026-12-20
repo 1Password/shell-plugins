@@ -64,6 +64,21 @@ func TryFastlyConfigFile(path string) sdk.Importer {
 				NameHint: importer.SanitizeNameHint(profileName),
 			})
 		}
+
+		// Newer versions of the Fastly CLI move profiles to [auth.tokens].
+		for tokenName, authToken := range config.Auth.Tokens {
+			// SSO tokens are short-lived and refreshed by the Fastly CLI itself.
+			if authToken.Type == "sso" || authToken.Token == "" {
+				continue
+			}
+
+			out.AddCandidate(sdk.ImportCandidate{
+				Fields: map[sdk.FieldName]string{
+					fieldname.Token: authToken.Token,
+				},
+				NameHint: importer.SanitizeNameHint(tokenName),
+			})
+		}
 	})
 }
 
@@ -72,6 +87,16 @@ type ConfigProfile struct {
 	Token string `toml:"token"`
 }
 
+type ConfigAuthToken struct {
+	Type  string `toml:"type"`
+	Token string `toml:"token"`
+}
+
+type ConfigAuth struct {
+	Tokens map[string]ConfigAuthToken `toml:"tokens"`
+}
+
 type Config struct {
 	Profile map[string]ConfigProfile
+	Auth    ConfigAuth
 }
