@@ -2,6 +2,7 @@ package scaleway
 
 import (
 	"context"
+	"sort"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -120,28 +121,70 @@ func TryScalewayConfigFile() sdk.Importer {
 			return
 		}
 
-		if config.AccessKey == "" || config.SecretKey == "" {
-			return
-		}
+		addScalewayCandidate(out, config, "")
 
-		out.AddCandidate(sdk.ImportCandidate{
-			Fields: map[sdk.FieldName]string{
-				fieldname.AccessKeyID:     config.AccessKey,
-				fieldname.SecretAccessKey: config.SecretKey,
-				fieldname.DefaultRegion:   config.DefaultRegion,
-				fieldname.DefaultZone:     config.DefaultZone,
-				fieldname.ProjectID:       config.ProjectID,
-				fieldname.OrgID:           config.OrganizationID,
-			},
-		})
+		names := make([]string, 0, len(config.Profiles))
+		for name := range config.Profiles {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+
+		for _, name := range names {
+			profile := config.Profiles[name]
+			// A profile without keys of its own only reuses the default ones
+			if profile.AccessKey == "" && profile.SecretKey == "" {
+				continue
+			}
+			addScalewayCandidate(out, profile.withDefaults(config), importer.SanitizeNameHint(name))
+		}
 	})
 }
 
+func addScalewayCandidate(out *sdk.ImportAttempt, config Config, nameHint string) {
+	if config.AccessKey == "" || config.SecretKey == "" {
+		return
+	}
+
+	out.AddCandidate(sdk.ImportCandidate{
+		NameHint: nameHint,
+		Fields: map[sdk.FieldName]string{
+			fieldname.AccessKeyID:     config.AccessKey,
+			fieldname.SecretAccessKey: config.SecretKey,
+			fieldname.DefaultRegion:   config.DefaultRegion,
+			fieldname.DefaultZone:     config.DefaultZone,
+			fieldname.ProjectID:       config.ProjectID,
+			fieldname.OrgID:           config.OrganizationID,
+		},
+	})
+}
+
+// withDefaults fills the settings a named profile leaves out with the top-level
+// ones, the same way the Scaleway CLI resolves a profile.
+func (c Config) withDefaults(defaults Config) Config {
+	for _, setting := range []struct {
+		value    *string
+		fallback string
+	}{
+		{&c.AccessKey, defaults.AccessKey},
+		{&c.SecretKey, defaults.SecretKey},
+		{&c.DefaultRegion, defaults.DefaultRegion},
+		{&c.DefaultZone, defaults.DefaultZone},
+		{&c.ProjectID, defaults.ProjectID},
+		{&c.OrganizationID, defaults.OrganizationID},
+	} {
+		if *setting.value == "" {
+			*setting.value = setting.fallback
+		}
+	}
+	return c
+}
+
 type Config struct {
-	AccessKey      string `yaml:"access_key"`
-	SecretKey      string `yaml:"secret_key"`
-	DefaultRegion  string `yaml:"default_region,omitempty"`
-	DefaultZone    string `yaml:"default_zone,omitempty"`
-	ProjectID      string `yaml:"default_project_id,omitempty"`
-	OrganizationID string `yaml:"default_organization_id,omitempty"`
+	AccessKey      string            `yaml:"access_key"`
+	SecretKey      string            `yaml:"secret_key"`
+	DefaultRegion  string            `yaml:"default_region,omitempty"`
+	DefaultZone    string            `yaml:"default_zone,omitempty"`
+	ProjectID      string            `yaml:"default_project_id,omitempty"`
+	OrganizationID string            `yaml:"default_organization_id,omitempty"`
+	Profiles       map[string]Config `yaml:"profiles,omitempty"`
 }

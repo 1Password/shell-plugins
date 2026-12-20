@@ -74,5 +74,51 @@ func TestAccessKeyImporter(t *testing.T) {
 				},
 			},
 		},
+		"config file with named profiles": {
+			Files: map[string]string{
+				"~/.config/scw/config.yaml": plugintest.LoadFixture(t, "config-profiles"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.AccessKeyID:     "SCWDEFAULTACCESSKEY0",
+						fieldname.SecretAccessKey: "c3a22663-2770-4428-8166-c214643cd70b",
+						fieldname.DefaultRegion:   "fr-par",
+						fieldname.ProjectID:       "01696acf-7a78-4d94-a129-5e135d0377cc",
+						fieldname.DefaultZone:     "",
+						fieldname.OrgID:           "",
+					},
+				},
+				{
+					NameHint: "work",
+					Fields: map[sdk.FieldName]string{
+						fieldname.AccessKeyID:     "SCWWORKACCESSKEY0000",
+						fieldname.SecretAccessKey: "f3a22663-2770-4428-8166-c214643cd70e",
+						fieldname.DefaultRegion:   "nl-ams",
+						fieldname.ProjectID:       "01696acf-7a78-4d94-a129-5e135d0377cc",
+						fieldname.DefaultZone:     "",
+						fieldname.OrgID:           "",
+					},
+				},
+			},
+		},
+		"config file with named profiles only": {
+			Files: map[string]string{
+				"~/.config/scw/config.yaml": plugintest.LoadFixture(t, "config-profiles-only"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "work",
+					Fields: map[sdk.FieldName]string{
+						fieldname.AccessKeyID:     "SCWWORKACCESSKEY0000",
+						fieldname.SecretAccessKey: "f3a22663-2770-4428-8166-c214643cd70e",
+						fieldname.OrgID:           "14800390-5df1-4a90-b38e-9b461bdcd108",
+						fieldname.DefaultRegion:   "",
+						fieldname.DefaultZone:     "",
+						fieldname.ProjectID:       "",
+					},
+				},
+			},
+		},
 	})
 }
