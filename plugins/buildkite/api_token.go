@@ -2,6 +2,8 @@ package buildkite
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -20,15 +22,6 @@ func APIToken() schema.CredentialType {
 			{
 				Name:                fieldname.Organization,
 				MarkdownDescription: "Organization slug for your Buildkite account.",
-				Secret:              false,
-				Composition: &schema.ValueComposition{
-					Charset: schema.Charset{
-						Uppercase: true,
-						Lowercase: true,
-						Digits:    true,
-						Symbols:   false,
-					},
-				},
 			},
 			{
 				Name:                fieldname.Token,
@@ -47,50 +40,49 @@ func APIToken() schema.CredentialType {
 		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
-			TryBuildkiteConfigFile(),
+			importBuildkiteConfig,
 		)}
 }
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
 	"BUILDKITE_ORGANIZATION_SLUG": fieldname.Organization,
-	"BUILDKITE_API_TOKEN": fieldname.Token,
+	"BUILDKITE_API_TOKEN":         fieldname.Token,
 }
 
-// Check if the platform stores the API Token in a local config file, and if so,
-// implement the function below to add support for importing it.
-func TryBuildkiteConfigFile() sdk.Importer {
-	return importer.TryFile("~/.config/bk.yaml", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+// Older bk configs can contain plaintext tokens alongside organizations
+// whose credentials are managed by the operating system.
+func importBuildkiteConfig(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {
+	path := "~/.config/bk.yaml"
+	if dir := os.Getenv("XDG_CONFIG_HOME"); dir != "" {
+		path = filepath.Join(dir, "bk.yaml")
+	}
+	importer.TryFile(path, func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config Config
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)
 			return
 		}
 
-		if len(config.Organizations) == 0 {
-			return
-		}
-
 		for organizationSlug, organization := range config.Organizations {
-
 			if organizationSlug == "" || organization.Token == "" {
-				return
+				continue
 			}
 
 			out.AddCandidate(sdk.ImportCandidate{
 				Fields: map[sdk.FieldName]string{
-					fieldname.Token: organization.Token,
+					fieldname.Token:        organization.Token,
 					fieldname.Organization: organizationSlug,
 				},
 				NameHint: importer.SanitizeNameHint(organizationSlug),
 			})
 		}
-	})
+	})(ctx, in, out)
 }
 
 type Config struct {
-    Organizations map[string]Organization `yaml:"organizations"`
+	Organizations map[string]Organization `yaml:"organizations"`
 }
 
 type Organization struct {
-    Token string `yaml:"api_token"`
+	Token string `yaml:"api_token"`
 }
