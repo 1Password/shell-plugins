@@ -37,6 +37,8 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"empty file": {Files: map[string]string{"~/.nimble/github_api_token": ""}},
+		"blank file": {Files: map[string]string{"~/.nimble/github_api_token": "  \r\n"}},
 		"config file": {
 			Files: map[string]string{
 				"~/.nimble/github_api_token": plugintest.LoadFixture(t, "github_api_token"),
@@ -49,5 +51,17 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 				},
 			},
 		},
+	})
+}
+
+func TestNimbleNeedsAuth(t *testing.T) {
+	plugintest.TestNeedsAuth(t, nimCLI().NeedsAuth, map[string]plugintest.NeedsAuthCase{
+		"publish":            {Args: []string{"publish"}, ExpectedNeedsAuth: true},
+		"normalized command": {Args: []string{"Publish"}, ExpectedNeedsAuth: true},
+		"leading option":     {Args: []string{"--silent", "publish"}, ExpectedNeedsAuth: true},
+		"publish help":       {Args: []string{"publish", "--help"}},
+		"version":            {Args: []string{"--version"}},
+		"install":            {Args: []string{"install", "publish"}},
+		"no command":         {},
 	})
 }

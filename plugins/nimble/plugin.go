@@ -10,7 +10,7 @@ func New() schema.Plugin {
 		Name: "nimble",
 		Platform: schema.PlatformInfo{
 			Name:     "Nimble",
-			Homepage: sdk.URL("https://nimble.directory/"),
+			Homepage: sdk.URL("https://github.com/nim-lang/nimble"),
 		},
 		Credentials: []schema.CredentialType{
 			PersonalAccessToken(),

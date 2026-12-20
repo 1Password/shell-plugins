@@ -2,6 +2,7 @@ package nimble
 
 import (
 	"context"
+	"strings"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -15,7 +16,7 @@ func PersonalAccessToken() schema.CredentialType {
 	return schema.CredentialType{
 		Name:          credname.PersonalAccessToken,
 		DocsURL:       sdk.URL("https://github.com/nim-lang/nimble"),
-		ManagementURL: sdk.URL("https://nimble.directory/about.html"),
+		ManagementURL: sdk.URL("https://github.com/settings/tokens"),
 		Fields: []schema.CredentialField{
 			{
 				Name:                fieldname.Token,
@@ -46,14 +47,10 @@ var nimbleDefaultEnvVarMapping = map[string]sdk.FieldName{
 
 func TryNimbleConfigFile() sdk.Importer {
 	return importer.TryFile("~/.nimble/github_api_token", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
-		credential := contents.ToString()
-		fields := make(map[sdk.FieldName]string)
-
-		if len(credential) != 0 {
-			fields[fieldname.Token] = credential
+		token := strings.TrimSpace(contents.ToString())
+		if token == "" {
+			return
 		}
-		out.AddCandidate(sdk.ImportCandidate{
-			Fields: fields,
-		})
+		out.AddCandidate(sdk.ImportCandidate{Fields: map[sdk.FieldName]string{fieldname.Token: token}})
 	})
 }

@@ -1,6 +1,8 @@
 package nimble
 
 import (
+	"strings"
+
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/needsauth"
 	"github.com/1Password/shell-plugins/sdk/schema"
@@ -13,9 +15,7 @@ func nimCLI() schema.Executable {
 		Runs:    []string{"nimble"},
 		DocsURL: sdk.URL("https://github.com/nim-lang/nimble"),
 		NeedsAuth: needsauth.IfAll(
-			needsauth.IfAny(
-				needsauth.ForCommand("publish"),
-			),
+			isPublish,
 			needsauth.NotForHelp(),
 		),
 		Uses: []schema.CredentialUsage{
@@ -24,4 +24,15 @@ func nimCLI() schema.Executable {
 			},
 		},
 	}
+}
+
+// Nimble accepts global options before the command. A package named
+// "publish" passed to another command must not trigger authentication.
+func isPublish(in sdk.NeedsAuthenticationInput) bool {
+	for _, arg := range in.CommandArgs {
+		if !strings.HasPrefix(arg, "-") {
+			return strings.EqualFold(strings.ReplaceAll(arg, "_", ""), "publish")
+		}
+	}
+	return false
 }
