@@ -47,18 +47,48 @@ func TryNetrcFile() sdk.Importer {
 	return importer.TryFile("~/.netrc", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		s := bufio.NewScanner(strings.NewReader(string(contents)))
 		var machine, login, password string
+		inMacdef := false
 		for s.Scan() {
-			if words := strings.Split(strings.Trim(s.Text(), " "), " "); len(words) >= 2 {
-				switch words[0] {
+			line := s.Text()
+			if inMacdef {
+				if strings.TrimSpace(line) == "" {
+					inMacdef = false
+				}
+				continue
+			}
+			words := strings.Fields(line)
+			if len(words) == 0 || strings.HasPrefix(words[0], "#") {
+				continue
+			}
+			for i := 0; i < len(words); i++ {
+				switch words[i] {
 				case "machine":
-					if machine != "" {
-						login, password = "", ""
+					if i+1 < len(words) {
+						if machine != "" {
+							login, password = "", ""
+						}
+						machine = words[i+1]
+						i++
 					}
-					machine = words[1]
+				case "default":
+					machine, login, password = "", "", ""
 				case "login":
-					login = words[1]
+					if i+1 < len(words) {
+						login = words[i+1]
+						i++
+					}
 				case "password":
-					password = words[1]
+					if i+1 < len(words) {
+						password = words[i+1]
+						i++
+					}
+				case "account":
+					if i+1 < len(words) {
+						i++
+					}
+				case "macdef":
+					inMacdef = true
+					i = len(words)
 				}
 				if login != "" && password != "" && machine != "" {
 					if machine == "api.heroku.com" || machine == "git.heroku.com" {
