@@ -1,10 +1,9 @@
 package shopify
 
 import (
-	"context"
-
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
+	"github.com/1Password/shell-plugins/sdk/provision"
 	"github.com/1Password/shell-plugins/sdk/schema"
 	"github.com/1Password/shell-plugins/sdk/schema/credname"
 	"github.com/1Password/shell-plugins/sdk/schema/fieldname"
@@ -12,8 +11,9 @@ import (
 
 func AccessKey() schema.CredentialType {
 	return schema.CredentialType{
-		Name:    credname.CLIToken,
-		DocsURL: sdk.URL("https://admin.shopify.com/store/{YOUR_STORE_ID}/apps/theme-kit-access"),
+		Name:          credname.CLIToken,
+		DocsURL:       sdk.URL("https://shopify.dev/docs/storefronts/themes/tools/theme-access"),
+		ManagementURL: sdk.URL("https://apps.shopify.com/theme-access"),
 		Fields: []schema.CredentialField{
 			{
 				Name:                fieldname.Token,
@@ -29,23 +29,9 @@ func AccessKey() schema.CredentialType {
 				},
 			},
 		},
-		// Can't Implement Shopify environment parsing as the files are stored by project directory instead of a fixed location
-		// See: https://shopify.dev/docs/themes/tools/cli/environments
-		Importer:           importer.NoOp(),
-		DefaultProvisioner: shopifyThemeProvisioner{},
+		Importer:           importer.TryEnvVarPair(themeTokenMapping),
+		DefaultProvisioner: provision.EnvVars(themeTokenMapping),
 	}
 }
 
-type shopifyThemeProvisioner struct{}
-
-func (v shopifyThemeProvisioner) Description() string {
-	return "Shopify Theme CLI password provisioner"
-}
-
-func (v shopifyThemeProvisioner) Provision(ctx context.Context, input sdk.ProvisionInput, output *sdk.ProvisionOutput) {
-	output.AddArgs("--password", input.ItemFields[fieldname.Token])
-}
-
-func (v shopifyThemeProvisioner) Deprovision(ctx context.Context, input sdk.DeprovisionInput, output *sdk.DeprovisionOutput) {
-	// No Operator
-}
+var themeTokenMapping = map[string]sdk.FieldName{"SHOPIFY_CLI_THEME_TOKEN": fieldname.Token}

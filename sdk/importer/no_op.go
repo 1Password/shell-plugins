@@ -8,8 +8,5 @@ import (
 
 // NoOp can be used as an importer stub while developing plugins.
 func NoOp() sdk.Importer {
-	return func(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {
-		attempt := out.NewAttempt(SourceEnvVars(""))
-		attempt.AddCandidate(sdk.ImportCandidate{})
-	}
+	return func(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {}
 }
