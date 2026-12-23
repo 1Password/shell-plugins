@@ -2,6 +2,7 @@ package huggingface
 
 import (
 	"context"
+	"os"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -62,15 +63,46 @@ func UserAccessToken() schema.CredentialType {
 		},
 		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
 		Importer: importer.TryAll(
-			importer.TryEnvVarPair(defaultEnvVarMapping),
+			TryHuggingFaceEnvVars(),
 			TryHuggingFaceTokenFile(),
 		)}
 }
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
-	"HUGGING_FACE_HUB_TOKEN": fieldname.UserAccessToken,
-	"HF_ENDPOINT":            fieldname.Endpoint,
-	"HF_INFERENCE_ENDPOINT":  fieldname.APIUrl,
+	"HF_TOKEN":              fieldname.UserAccessToken,
+	"HF_ENDPOINT":           fieldname.Endpoint,
+	"HF_INFERENCE_ENDPOINT": fieldname.APIUrl,
+}
+
+func TryHuggingFaceEnvVars() sdk.Importer {
+	return func(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {
+		tokenEnvVar := "HF_TOKEN"
+		token := os.Getenv(tokenEnvVar)
+		if token == "" {
+			if legacyToken := os.Getenv("HUGGING_FACE_HUB_TOKEN"); legacyToken != "" {
+				tokenEnvVar = "HUGGING_FACE_HUB_TOKEN"
+				token = legacyToken
+			}
+		}
+
+		candidateFields := make(map[sdk.FieldName]string)
+		if token != "" {
+			candidateFields[fieldname.UserAccessToken] = token
+		}
+		if endpoint := os.Getenv("HF_ENDPOINT"); endpoint != "" {
+			candidateFields[fieldname.Endpoint] = endpoint
+		}
+		if apiURL := os.Getenv("HF_INFERENCE_ENDPOINT"); apiURL != "" {
+			candidateFields[fieldname.APIUrl] = apiURL
+		}
+
+		attempt := out.NewAttempt(importer.SourceEnvVars(tokenEnvVar, "HF_ENDPOINT", "HF_INFERENCE_ENDPOINT"))
+		if len(candidateFields) > 0 {
+			attempt.AddCandidate(sdk.ImportCandidate{
+				Fields: candidateFields,
+			})
+		}
+	}
 }
 
 func TryHuggingFaceTokenFile() sdk.Importer {
