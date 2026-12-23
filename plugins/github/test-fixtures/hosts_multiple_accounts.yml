@@ -1,0 +1,16 @@
+github.com:
+    git_protocol: https
+    users:
+        personalUser:
+            oauth_token: ghp_4v7aWhddhdqyIR1RmqiRcUjTgzrNFEXAMPLE
+        activeUser:
+            oauth_token: ghp_B2xokoZVNaqxLhWzxXY0MoARZyZlgEXAMPLE
+    user: activeUser
+    oauth_token: ghp_B2xokoZVNaqxLhWzxXY0MoARZyZlgEXAMPLE
+
+enterprise.github.com:
+    users:
+        enterpriseUser:
+            oauth_token: github_pat_OYXGsaLFxgNy9msXs44LFNzg3wh0VsXRGycViVc0iKPOqczc1QKlB3ZVVrm5ESukqKR8nE3jzPBEXAMPLE
+        keyringUser:
+    user: keyringUser
