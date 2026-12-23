@@ -33,16 +33,23 @@ func APIKey() schema.CredentialType {
 		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
-			TryVultrConfigFile(),
-		)}
+			TryVultrConfigFile("~/.vultr-cli.yaml"),
+			importer.MacOnly(
+				TryVultrConfigFile("~/Library/Application Support/vultr-cli.yaml"),
+			),
+			importer.LinuxOnly(
+				TryVultrConfigFile("~/.config/vultr-cli.yaml"),
+			),
+		),
+	}
 }
 
 var defaultEnvVarMapping = map[string]sdk.FieldName{
 	"VULTR_API_KEY": fieldname.APIKey,
 }
 
-func TryVultrConfigFile() sdk.Importer {
-	return importer.TryFile("~/.vultr-cli.yaml", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+func TryVultrConfigFile(path string) sdk.Importer {
+	return importer.TryFile(path, func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config Config
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)

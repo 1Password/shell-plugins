@@ -49,6 +49,32 @@ func TestAPIKeyImporter(t *testing.T) {
 				},
 			},
 		},
+		"config file on macOS": {
+			OS: "darwin",
+			Files: map[string]string{
+				"~/Library/Application Support/vultr-cli.yaml": plugintest.LoadFixture(t, "vultr-cli.yaml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "4T7FVVVS23ZMKHLV990NL61F4O6L9EXAMPLE",
+					},
+				},
+			},
+		},
+		"config file on Linux": {
+			OS: "linux",
+			Files: map[string]string{
+				"~/.config/vultr-cli.yaml": plugintest.LoadFixture(t, "vultr-cli.yaml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "4T7FVVVS23ZMKHLV990NL61F4O6L9EXAMPLE",
+					},
+				},
+			},
+		},
 	})
 }
 
