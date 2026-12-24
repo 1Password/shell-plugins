@@ -79,6 +79,45 @@ func TestAPIKeyImporter(t *testing.T) {
 			},
 			ExpectedCandidates: []sdk.ImportCandidate{},
 		},
+		"netrc file with default entry before machine": {
+			Files: map[string]string{
+				"~/.netrc": "default login other@example.com password not-a-heroku-key\nmachine api.heroku.com\n  login wendy@appleseed.com\n  password dh7k7m662pqglxaybr1p0gpg1cu33example\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "wendy@appleseed.com",
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "dh7k7m662pqglxaybr1p0gpg1cu33example",
+					},
+				},
+			},
+		},
+		"netrc file with trailing comments": {
+			Files: map[string]string{
+				"~/.netrc": "machine api.heroku.com # login for heroku\n  login wendy@appleseed.com # password for heroku\n  password dh7k7m662pqglxaybr1p0gpg1cu33example #machine key\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "wendy@appleseed.com",
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "dh7k7m662pqglxaybr1p0gpg1cu33example",
+					},
+				},
+			},
+		},
+		"netrc file with # in values": {
+			Files: map[string]string{
+				"~/.netrc": "machine api.heroku.com login wendy#1@appleseed.com password #dh7k7m662pqglxaybr1p0gpg1cu33example\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "wendy#1@appleseed.com",
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "#dh7k7m662pqglxaybr1p0gpg1cu33example",
+					},
+				},
+			},
+		},
 	})
 }
 

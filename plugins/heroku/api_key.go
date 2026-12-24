@@ -57,17 +57,15 @@ func TryNetrcFile() sdk.Importer {
 				continue
 			}
 			words := strings.Fields(line)
-			if len(words) == 0 || strings.HasPrefix(words[0], "#") {
-				continue
-			}
 			for i := 0; i < len(words); i++ {
+				// A # where a keyword is expected starts a comment; values may contain #
+				if strings.HasPrefix(words[i], "#") {
+					break
+				}
 				switch words[i] {
 				case "machine":
 					if i+1 < len(words) {
-						if machine != "" {
-							login, password = "", ""
-						}
-						machine = words[i+1]
+						machine, login, password = words[i+1], "", ""
 						i++
 					}
 				case "default":
