@@ -45,7 +45,8 @@ func PersonalAccessToken() schema.CredentialType {
 		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
-			TryGlabConfigFile(),
+			TryGlabConfigFile("~/.config/glab-cli/config.yml"),
+			importer.MacOnly(TryGlabConfigFile("~/Library/Application Support/glab-cli/config.yml")),
 		),
 	}
 }
@@ -56,8 +57,8 @@ var defaultEnvVarMapping = map[string]sdk.FieldName{
 	"GITLAB_API_HOST": fieldname.APIHost,
 }
 
-func TryGlabConfigFile() sdk.Importer {
-	return importer.TryFile("~/.config/glab-cli/config.yml", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+func TryGlabConfigFile(path string) sdk.Importer {
+	return importer.TryFile(path, func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config GlabConfig
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)
