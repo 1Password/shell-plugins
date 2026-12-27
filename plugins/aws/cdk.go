@@ -18,7 +18,14 @@ func AWSCDKToolkit() schema.Executable {
 		),
 		Uses: []schema.CredentialUsage{
 			{
-				Name: credname.AccessKey,
+				Name:        credname.AccessKey,
+				Provisioner: CLIProvisioner{},
+				Optional:    true,
+			},
+			{
+				Name:        credname.SSOProfile,
+				Provisioner: SSOCLIProvisioner{},
+				Optional:    true,
 			},
 		},
 	}
