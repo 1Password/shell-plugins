@@ -46,6 +46,36 @@ func TestAuthTokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"Config file with authToken last and trailing newline": {
+			Files: map[string]string{
+				"~/.config/cachix/cachix.dhall": "{\n  hostname = \"https://cachix.org\"\n, authToken = \"eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiI3OGRlOTA4Yi03MjhiLTRiMjUtODA1Yi1hNTRjODIxMWQ1ZjMiLCJzY29wZXMiOiJ0eCJ9.A0XjByVJtp2Di0Ui7M5KjiG1OinYW8PwVKRw5N4YETE\"\n}\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiI3OGRlOTA4Yi03MjhiLTRiMjUtODA1Yi1hNTRjODIxMWQ1ZjMiLCJzY29wZXMiOiJ0eCJ9.A0XjByVJtp2Di0Ui7M5KjiG1OinYW8PwVKRw5N4YETE",
+					},
+				},
+			},
+		},
+		"Config file with equals sign in token": {
+			Files: map[string]string{
+				"~/.config/cachix/cachix.dhall": "{ authToken = \"tok=with=equals\" }\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "tok=with=equals",
+					},
+				},
+			},
+		},
+		"Config file without authToken": {
+			Files: map[string]string{
+				"~/.config/cachix/cachix.dhall": "{ hostname = \"https://cachix.org\" }\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
 	})
 }
 
