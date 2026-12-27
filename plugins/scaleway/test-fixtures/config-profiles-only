@@ -1,0 +1,7 @@
+profiles:
+  work:
+    access_key: SCWWORKACCESSKEY0000
+    secret_key: f3a22663-2770-4428-8166-c214643cd70e
+    default_organization_id: 14800390-5df1-4a90-b38e-9b461bdcd108
+  incomplete:
+    access_key: SCWINCOMPLETEKEY0000
