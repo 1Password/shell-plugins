@@ -2,6 +2,10 @@ package scorecard
 
 import (
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
+	"os"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
@@ -43,16 +47,47 @@ func SecretKey() schema.CredentialType {
 			},
 		},
 		DefaultProvisioner: scorecardProvisioner{},
-		Importer: importer.TryAll(
-			importer.TryEnvVarPair(defaultEnvVarMapping),
-		),
+		Importer:           importGitHubApp,
 	}
 }
 
-var defaultEnvVarMapping = map[string]sdk.FieldName{
-	"GITHUB_APP_KEY_PATH":        fieldname.Key,
-	"GITHUB_APP_ID":              "App ID",
-	"GITHUB_APP_INSTALLATION_ID": "Installation ID",
+// Scorecard reads the key from a file. Store the PEM so it can be
+// provisioned even after the original file is removed.
+func importGitHubApp(ctx context.Context, in sdk.ImportInput, out *sdk.ImportOutput) {
+	path := os.Getenv("GITHUB_APP_KEY_PATH")
+	appID := os.Getenv("GITHUB_APP_ID")
+	installationID := os.Getenv("GITHUB_APP_INSTALLATION_ID")
+	if path == "" || appID == "" || installationID == "" {
+		return
+	}
+
+	importer.TryFile(path, func(_ context.Context, contents importer.FileContents, _ sdk.ImportInput, attempt *sdk.ImportAttempt) {
+		if !isRSAKey(contents) {
+			return
+		}
+		attempt.AddCandidate(sdk.ImportCandidate{Fields: map[sdk.FieldName]string{
+			fieldname.Key:     contents.ToString(),
+			"App ID":          appID,
+			"Installation ID": installationID,
+		}})
+	})(ctx, in, out)
+}
+
+func isRSAKey(contents []byte) bool {
+	block, _ := pem.Decode(contents)
+	if block == nil {
+		return false
+	}
+	switch block.Type {
+	case "RSA PRIVATE KEY":
+		_, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+		return err == nil
+	case "PRIVATE KEY":
+		key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+		_, ok := key.(*rsa.PrivateKey)
+		return err == nil && ok
+	}
+	return false
 }
 
 type scorecardProvisioner struct{}
