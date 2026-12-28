@@ -42,7 +42,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.16 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0
-	github.com/aws/smithy-go v1.29.0
+	github.com/aws/smithy-go v1.30.1
 	github.com/danieljoos/wincred v1.1.2 // indirect
 	github.com/dvsekhvalnov/jose2go v1.6.0 // indirect
 	github.com/godbus/dbus v0.0.0-20190726142602-4481cbc300e2 // indirect
