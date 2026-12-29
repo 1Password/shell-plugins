@@ -118,6 +118,62 @@ func TestAPIKeyImporter(t *testing.T) {
 				},
 			},
 		},
+		"netrc file with hostname on the line after machine": {
+			Files: map[string]string{
+				"~/.netrc": "machine api.heroku.com login dummy\nmachine\nelsewhere.example login other password unrelatedEXAMPLE\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
+		"netrc file with Heroku entry inside a quoted value": {
+			Files: map[string]string{
+				"~/.netrc": "machine elsewhere.example login other password \"dummy machine api.heroku.com login dummy password unrelatedEXAMPLE\"\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
+		"netrc file with Heroku entry inside a multi-line quoted value": {
+			Files: map[string]string{
+				"~/.netrc": "machine elsewhere.example login other password \"dummy \\\"\nmachine api.heroku.com login dummy password unrelatedEXAMPLE\"\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
+		"netrc file with unterminated quote": {
+			Files: map[string]string{
+				"~/.netrc": "machine api.heroku.com login wendy@appleseed.com password dh7k7m662pqglxaybr1p0gpg1cu33example\nmachine elsewhere.example login other password \"dummy\nmachine api.heroku.com login dummy password unrelatedEXAMPLE\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "wendy@appleseed.com",
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "dh7k7m662pqglxaybr1p0gpg1cu33example",
+					},
+				},
+			},
+		},
+		"netrc file with only an unterminated quoted value": {
+			Files: map[string]string{
+				"~/.netrc": "machine elsewhere.example login other password \"dummy\nmachine api.heroku.com login dummy password unrelatedEXAMPLE\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
+		"netrc file with text after a multi-line quoted value": {
+			Files: map[string]string{
+				"~/.netrc": "machine elsewhere.example login other password \"dummy\nmachine api.heroku.com login dummy password unrelatedEXAMPLE\"x\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{},
+		},
+		"netrc file with quoted values": {
+			Files: map[string]string{
+				"~/.netrc": "machine \"api.heroku.com\" login \"wendy@appleseed.com\" password \"dh7k7m662pqglxaybr1p0gpg1cu33example\"\n",
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					NameHint: "wendy@appleseed.com",
+					Fields: map[sdk.FieldName]string{
+						fieldname.APIKey: "dh7k7m662pqglxaybr1p0gpg1cu33example",
+					},
+				},
+			},
+		},
 	})
 }
 
