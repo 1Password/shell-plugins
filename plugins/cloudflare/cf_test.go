@@ -59,6 +59,34 @@ func TestCFCLINeedsAuth(t *testing.T) {
 			Args:              []string{"kv", "keys", "list", "--local=false"},
 			ExpectedNeedsAuth: true,
 		},
+		"help as a flag value": {
+			Args:              []string{"d1", "create", "--name", "help"},
+			ExpectedNeedsAuth: true,
+		},
+		"help as a positional value": {
+			Args:              []string{"kv", "keys", "put", "help", "value"},
+			ExpectedNeedsAuth: true,
+		},
+		"dry-run flag false as separate value": {
+			Args:              []string{"d1", "create", "--name", "x", "--dry-run", "false"},
+			ExpectedNeedsAuth: true,
+		},
+		"local flag false as separate value": {
+			Args:              []string{"d1", "create", "--name", "x", "--local", "false"},
+			ExpectedNeedsAuth: true,
+		},
+		"dry-run flag negated later": {
+			Args:              []string{"d1", "create", "--name", "x", "--dry-run", "--no-dry-run"},
+			ExpectedNeedsAuth: true,
+		},
+		"temporary account flag false": {
+			Args:              []string{"deploy", "--temporary-account", "false"},
+			ExpectedNeedsAuth: true,
+		},
+		"zone flag value named auth": {
+			Args:              []string{"--zone", "auth", "zones", "list"},
+			ExpectedNeedsAuth: true,
+		},
 		"dry-run flag after double dash": {
 			Args:              []string{"deploy", "--", "--dry-run"},
 			ExpectedNeedsAuth: true,
@@ -191,6 +219,22 @@ func TestCFCLINeedsAuth(t *testing.T) {
 		},
 		"auth delete": {
 			Args:              []string{"auth", "delete", "work"},
+			ExpectedNeedsAuth: false,
+		},
+		"auth activate after global flag": {
+			Args:              []string{"-q", "auth", "activate", "work"},
+			ExpectedNeedsAuth: false,
+		},
+		"auth login after global value flag": {
+			Args:              []string{"--zone", "example.com", "auth", "login"},
+			ExpectedNeedsAuth: false,
+		},
+		"dry-run flag true as separate value": {
+			Args:              []string{"d1", "create", "--name", "x", "--dry-run", "true"},
+			ExpectedNeedsAuth: false,
+		},
+		"dry-run re-enabled after negation": {
+			Args:              []string{"deploy", "--no-dry-run", "--dry-run"},
 			ExpectedNeedsAuth: false,
 		},
 		"profile flag separated": {
