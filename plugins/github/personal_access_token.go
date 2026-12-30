@@ -6,7 +6,6 @@ import (
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/importer"
-	"github.com/1Password/shell-plugins/sdk/provision"
 	"github.com/1Password/shell-plugins/sdk/schema"
 	"github.com/1Password/shell-plugins/sdk/schema/credname"
 	"github.com/1Password/shell-plugins/sdk/schema/fieldname"
@@ -38,7 +37,7 @@ func PersonalAccessToken() schema.CredentialType {
 				Optional:            true,
 			},
 		},
-		DefaultProvisioner: provision.EnvVars(defaultEnvVarMapping),
+		DefaultProvisioner: GitHubCLIProvisioner{},
 		Importer: importer.TryAll(
 			importer.TryEnvVarPair(defaultEnvVarMapping),
 			importer.TryAllEnvVars(fieldname.Token, "GH_TOKEN", "GITHUB_PAT"),
@@ -69,6 +68,10 @@ var defaultEnvVarMapping = map[string]sdk.FieldName{
 
 type Config struct {
 	Token string `yaml:"oauth_token"`
+	// Users holds every account logged in to the host. The top-level token only belongs to the active one.
+	Users map[string]struct {
+		Token string `yaml:"oauth_token"`
+	} `yaml:"users"`
 }
 
 func TryGitHubConfigFile() sdk.Importer {
@@ -80,20 +83,40 @@ func TryGitHubConfigFile() sdk.Importer {
 		}
 
 		for host, values := range config {
-			if strings.HasPrefix(values.Token, "ghp_") {
-				candidate := sdk.ImportCandidate{
-					Fields: map[sdk.FieldName]string{
-						fieldname.Token: values.Token,
-					},
+			addGitHubConfigCandidate(out, host, "", values.Token)
+
+			for user, account := range values.Users {
+				// The active account's token is already added above.
+				if account.Token == values.Token {
+					continue
 				}
 
-				if host != "github.com" {
-					candidate.NameHint = host
-					candidate.Fields[fieldname.Host] = host
-				}
-
-				out.AddCandidate(candidate)
+				addGitHubConfigCandidate(out, host, user, account.Token)
 			}
 		}
 	})
+}
+
+// addGitHubConfigCandidate adds the token if it is a personal access token. The user is only set for inactive accounts.
+func addGitHubConfigCandidate(out *sdk.ImportAttempt, host, user, token string) {
+	if !strings.HasPrefix(token, "ghp_") && !strings.HasPrefix(token, "github_pat_") {
+		return
+	}
+
+	candidate := sdk.ImportCandidate{
+		NameHint: user,
+		Fields: map[sdk.FieldName]string{
+			fieldname.Token: token,
+		},
+	}
+
+	if host != "github.com" {
+		candidate.NameHint = host
+		if user != "" {
+			candidate.NameHint = user + "@" + host
+		}
+		candidate.Fields[fieldname.Host] = host
+	}
+
+	out.AddCandidate(candidate)
 }

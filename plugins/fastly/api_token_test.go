@@ -89,5 +89,33 @@ func TestAPITokenImporter(t *testing.T) {
 				},
 			},
 		},
+		"config file with auth tokens on macOS": {
+			OS: "darwin",
+			Files: map[string]string{
+				"~/Library/Application Support/fastly/config.toml": plugintest.LoadFixture(t, "config-auth.toml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "4Oncq0V723ZO8HIqUgOTB77dsEXAMPLE",
+					},
+					NameHint: "work",
+				},
+			},
+		},
+		"config file with auth tokens on Linux": {
+			OS: "linux",
+			Files: map[string]string{
+				"~/.config/fastly/config.toml": plugintest.LoadFixture(t, "config-auth.toml"),
+			},
+			ExpectedCandidates: []sdk.ImportCandidate{
+				{
+					Fields: map[sdk.FieldName]string{
+						fieldname.Token: "4Oncq0V723ZO8HIqUgOTB77dsEXAMPLE",
+					},
+					NameHint: "work",
+				},
+			},
+		},
 	})
 }
