@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -107,9 +108,10 @@ func (out *ProvisionOutput) AddArgs(args ...string) {
 	out.CommandLine = append(out.CommandLine, args...)
 }
 
-// PrependArgs can be used to insert additional arguments at the beginning of the command line of the provision output.
+// PrependArgs inserts arguments immediately after the executable.
+// If the command line is empty, it adds the arguments as-is.
 func (out *ProvisionOutput) PrependArgs(args ...string) {
-	out.CommandLine = append(out.CommandLine[:1], append(args, out.CommandLine[1:]...)...)
+	out.CommandLine = slices.Insert(out.CommandLine, min(1, len(out.CommandLine)), args...)
 }
 
 // AddSecretFile can be used to add a file containing secrets to the provision output.

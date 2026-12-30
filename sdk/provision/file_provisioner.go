@@ -92,6 +92,7 @@ func SetOutputDirAsEnvVar(envVarName string) FileOption {
 func AddArgs(argTemplates ...string) FileOption {
 	return func(p *FileProvisioner) {
 		p.setOutpathAsArg = true
+		p.prependArgs = false
 		p.outpathArgTemplates = argTemplates
 	}
 }
