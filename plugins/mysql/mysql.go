@@ -17,7 +17,7 @@ func Mysql() schema.Executable {
 		Uses: []schema.CredentialUsage{
 			{
 				Name:        credname.DatabaseCredentials,
-				Provisioner: provision.TempFile(mysqlConfig, provision.Filename("my.cnf"), provision.AddArgs("--defaults-file={{ .Path }}")),
+				Provisioner: provision.TempFile(mysqlConfig, provision.Filename("my.cnf"), provision.PrependArgs("--defaults-file={{ .Path }}")),
 			},
 		},
 	}

@@ -122,3 +122,20 @@ func TestCacheOperationsPutStruct(t *testing.T) {
 
 	assert.Equal(t, structData, structResult)
 }
+
+func TestPrependArgs(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		command, want []string
+	}{
+		{"empty", nil, []string{"--config", "path"}},
+		{"executable", []string{"tool"}, []string{"tool", "--config", "path"}},
+		{"user arguments", []string{"tool", "db", "-A"}, []string{"tool", "--config", "path", "db", "-A"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := ProvisionOutput{CommandLine: tc.command}
+			out.PrependArgs("--config", "path")
+			assert.Equal(t, tc.want, out.CommandLine)
+		})
+	}
+}

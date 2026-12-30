@@ -89,3 +89,16 @@ func TestMysqlConfigHandleEmptyItemFields(t *testing.T) {
 		assert.Fail(t, "should not throw error if no ItemFields")
 	}
 }
+
+func TestMysqlDefaultsFileBeforeUserArgs(t *testing.T) {
+	plugintest.TestProvisioner(t, Mysql().Uses[0].Provisioner, map[string]plugintest.ProvisionCase{
+		"database and query": {
+			ItemFields:  map[sdk.FieldName]string{fieldname.User: "dummy"},
+			CommandLine: []string{"mysql", "dbname", "-A", "-e", "SELECT 42"},
+			ExpectedOutput: sdk.ProvisionOutput{
+				CommandLine: []string{"mysql", "--defaults-file=/tmp/my.cnf", "dbname", "-A", "-e", "SELECT 42"},
+				Files:       map[string]sdk.OutputFile{"/tmp/my.cnf": {Contents: []byte("[client]\nuser=\"dummy\"\n")}},
+			},
+		},
+	})
+}

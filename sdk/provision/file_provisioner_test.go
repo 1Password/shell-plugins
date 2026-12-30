@@ -26,3 +26,25 @@ func TestSetOutputDirAsEnvVar(t *testing.T) {
 		},
 	})
 }
+
+func TestFileArgumentOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		option FileOption
+		want   []string
+	}{
+		{"append", AddArgs("--config", "{{ .Path }}"), []string{"tool", "db", "--config", "/tmp/file"}},
+		{"prepend", PrependArgs("--config", "{{ .Path }}"), []string{"tool", "--config", "/tmp/file", "db"}},
+	} {
+		plugintest.TestProvisioner(t, TempFile(FieldAsFile("Config"), Filename("file"), tc.option), map[string]plugintest.ProvisionCase{
+			tc.name: {
+				ItemFields:  map[sdk.FieldName]string{"Config": "dummy"},
+				CommandLine: []string{"tool", "db"},
+				ExpectedOutput: sdk.ProvisionOutput{
+					CommandLine: tc.want,
+					Files:       map[string]sdk.OutputFile{"/tmp/file": {Contents: []byte("dummy")}},
+				},
+			},
+		})
+	}
+}
