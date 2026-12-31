@@ -93,6 +93,7 @@ func failedChecks(report ValidationReport) []string {
 
 func TestPluginValidate(t *testing.T) {
 	const (
+		redundantPluginCheck   = "Omit the Plugin field when a credential belongs to the current plugin"
 		credentialsUsedCheck   = "If more than one credential type is defined, each one is used by at least one executable"
 		uniqueCredentialsCheck = "Credentials are uniquely identifiable inside a plugin"
 		referencesCheck        = "Credentials referenced in executables are included in the same plugin definition"
@@ -134,6 +135,7 @@ func TestPluginValidate(t *testing.T) {
 			modify: func(p *Plugin) {
 				p.Executables[0].Uses[1].Plugin = p.Name
 			},
+			expectedFailed: []string{redundantPluginCheck},
 		},
 		"two credential types of which one is only reachable through a selection of all credentials": {
 			modify: func(p *Plugin) {
@@ -252,4 +254,10 @@ func TestPluginMarshalJSON(t *testing.T) {
 			assert.Equal(t, tc.expected, string(result))
 		})
 	}
+}
+
+func TestOmittedPluginNameDoesNotTriggerRedundantNameWarning(t *testing.T) {
+	p := testPluginWithTwoCredentialTypes(t)
+	p.Name = ""
+	assert.False(t, redundantPluginNameDefined(p))
 }

@@ -182,3 +182,14 @@ func IsStringSliceASet(slice []string) bool {
 
 	return true
 }
+
+func redundantPluginNameDefined(plugin Plugin) bool {
+	for _, executable := range plugin.Executables {
+		for _, execCredential := range executable.Uses {
+			if execCredential.Plugin != "" && execCredential.Plugin == plugin.Name {
+				return true
+			}
+		}
+	}
+	return false
+}

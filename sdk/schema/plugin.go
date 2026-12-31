@@ -86,6 +86,12 @@ func (p Plugin) Validate() (bool, ValidationReport) {
 	})
 
 	report.AddCheck(ValidationCheck{
+		Description: "Omit the Plugin field when a credential belongs to the current plugin",
+		Assertion:   !redundantPluginNameDefined(p),
+		Severity:    ValidationSeverityWarning,
+	})
+
+	report.AddCheck(ValidationCheck{
 		Description: "If more than one credential type is defined, each one is used by at least one executable",
 		Assertion:   AllCredentialsUsedWhenMultipleDefined(p),
 		Severity:    ValidationSeverityWarning,
