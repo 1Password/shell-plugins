@@ -2,6 +2,8 @@ package github
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/1Password/shell-plugins/sdk"
@@ -74,8 +76,21 @@ type Config struct {
 	} `yaml:"users"`
 }
 
+// configDir returns the directory gh reads its config from, using the same precedence as gh.
+func configDir() string {
+	if ghConfigDir := os.Getenv("GH_CONFIG_DIR"); ghConfigDir != "" {
+		return ghConfigDir
+	}
+
+	if xdgConfigHome := os.Getenv("XDG_CONFIG_HOME"); xdgConfigHome != "" {
+		return filepath.Join(xdgConfigHome, "gh")
+	}
+
+	return "~/.config/gh"
+}
+
 func TryGitHubConfigFile() sdk.Importer {
-	return importer.TryFile("~/.config/gh/hosts.yml", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+	return importer.TryFile(filepath.Join(configDir(), "hosts.yml"), func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config map[string]Config
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)

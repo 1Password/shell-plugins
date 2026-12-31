@@ -9,6 +9,10 @@ import (
 )
 
 func TestPersonalAccessTokenImporter(t *testing.T) {
+	// Keep the environment the tests run in from changing where the config file is looked up.
+	t.Setenv("GH_CONFIG_DIR", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+
 	plugintest.TestImporter(t, PersonalAccessToken().Importer, map[string]plugintest.ImportCase{
 		"GITHUB_TOKEN": {
 			Environment: map[string]string{
@@ -148,6 +152,46 @@ func TestPersonalAccessTokenImporter(t *testing.T) {
 			ExpectedCandidates: []sdk.ImportCandidate{},
 		},
 	})
+}
+
+func TestPersonalAccessTokenImporterConfigDir(t *testing.T) {
+	// Every location holds a different token, so each case shows which file was read.
+	files := map[string]string{
+		"/custom/gh/hosts.yml":   "github.com:\n    oauth_token: ghp_customEXAMPLE\n",
+		"/xdg/gh/hosts.yml":      "github.com:\n    oauth_token: ghp_xdgEXAMPLE\n",
+		"~/.config/gh/hosts.yml": "github.com:\n    oauth_token: ghp_homeEXAMPLE\n",
+	}
+
+	for name, c := range map[string]struct {
+		ghConfigDir   string
+		xdgConfigHome string
+		expectedToken string
+	}{
+		"GH_CONFIG_DIR takes precedence over XDG_CONFIG_HOME": {
+			ghConfigDir:   "/custom/gh",
+			xdgConfigHome: "/xdg",
+			expectedToken: "ghp_customEXAMPLE",
+		},
+		"XDG_CONFIG_HOME takes precedence over the home directory": {
+			xdgConfigHome: "/xdg",
+			expectedToken: "ghp_xdgEXAMPLE",
+		},
+		"defaults to the home directory": {
+			expectedToken: "ghp_homeEXAMPLE",
+		},
+	} {
+		t.Setenv("GH_CONFIG_DIR", c.ghConfigDir)
+		t.Setenv("XDG_CONFIG_HOME", c.xdgConfigHome)
+
+		plugintest.TestImporter(t, PersonalAccessToken().Importer, map[string]plugintest.ImportCase{
+			name: {
+				Files: files,
+				ExpectedCandidates: []sdk.ImportCandidate{
+					{Fields: map[sdk.FieldName]string{fieldname.Token: c.expectedToken}},
+				},
+			},
+		})
+	}
 }
 
 func TestPersonalAccessTokenProvisioner(t *testing.T) {
