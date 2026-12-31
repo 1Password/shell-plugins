@@ -2,6 +2,8 @@ package github
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/1Password/shell-plugins/sdk"
@@ -74,8 +76,26 @@ type Config struct {
 	} `yaml:"users"`
 }
 
+// hostsPath returns the path of the hosts.yml file gh reads, using the same precedence as gh.
+func hostsPath() string {
+	var path string
+	if ghConfigDir := os.Getenv("GH_CONFIG_DIR"); ghConfigDir != "" {
+		path = filepath.Join(ghConfigDir, "hosts.yml")
+	} else if xdgConfigHome := os.Getenv("XDG_CONFIG_HOME"); xdgConfigHome != "" {
+		path = filepath.Join(xdgConfigHome, "gh", "hosts.yml")
+	} else {
+		return "~/.config/gh/hosts.yml"
+	}
+
+	// gh doesn't expand ~ in these variables, but importer.TryFile does.
+	if strings.HasPrefix(path, "~/") {
+		return "./" + path
+	}
+	return path
+}
+
 func TryGitHubConfigFile() sdk.Importer {
-	return importer.TryFile("~/.config/gh/hosts.yml", func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+	return importer.TryFile(hostsPath(), func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config map[string]Config
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)
