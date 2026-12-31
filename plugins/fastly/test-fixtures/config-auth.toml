@@ -1,0 +1,12 @@
+[auth]
+default = "work"
+
+[auth.tokens.work]
+type = "static"
+token = "4Oncq0V723ZO8HIqUgOTB77dsEXAMPLE"
+email = "user@example.com"
+
+[auth.tokens.session]
+type = "sso"
+token = "NyK5NwkqXpuf74Le0omvFVUtZEXAMPLE"
+email = "user-2@example.com"

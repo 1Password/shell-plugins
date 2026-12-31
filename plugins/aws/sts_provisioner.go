@@ -3,6 +3,8 @@ package aws
 import (
 	"context"
 	"fmt"
+	"io"
+	"log"
 	"os"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 )
 
 const defaultProfileName = "default"
+const defaultSessionDuration = 15 * time.Minute
 
 type STSProvisioner struct {
 	profileName        string
@@ -53,26 +56,32 @@ func (p STSProvisioner) Provision(ctx context.Context, in sdk.ProvisionInput, ou
 		return
 	}
 
-	awsConfig, err := getAWSAuthConfigurationForProfile(profile)
+	awsConfig, err := ExecuteSilently(getAWSAuthConfigurationForProfile)(profile)
 	if err != nil {
 		out.AddError(err)
 		return
 	}
 
-	err = resolveLocalAnd1PasswordConfigurations(in.ItemFields, awsConfig)
-	if err != nil {
-		out.AddError(err)
+	// If the selected profile is configured for AWS IAM Identity Center (SSO),
+	// this provisioner is not the right one to handle the request. Yield
+	// silently so the SSO Profile provisioner — which the user has linked in
+	// the same `Uses` block — can supply credentials.
+	//
+	// Only the profile's own SSO settings count here. getAWSAuthConfigurationForProfile
+	// drops the SSO settings that the config loader copies from the default profile, so
+	// a profile without SSO settings is not treated as SSO when the default profile is.
+	if awsConfig.HasSSOStartURL() || awsConfig.HasSSOSession() {
 		return
 	}
 
 	cacheProviderFactory := p.newProviderFactory(in.Cache, out.Cache, in.ItemFields)
-	tempCredentialsProvider, err := ChooseTemporaryCredentialsProvider(awsConfig, cacheProviderFactory)
+	tempCredentialsProvider, err := GetTemporaryCredentialsProviderForProfile(awsConfig, cacheProviderFactory, in.ItemFields)
 	if err != nil {
 		out.AddError(err)
 		return
 	}
 
-	tempCredentials, err := tempCredentialsProvider.Retrieve(ctx)
+	tempCredentials, err := ExecuteSilently(tempCredentialsProvider.Retrieve)(ctx)
 	if err != nil {
 		out.AddError(err)
 		return
@@ -96,13 +105,20 @@ func (p STSProvisioner) Description() string {
 	return "Provision environment variables with temporary STS credentials AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN"
 }
 
-// ChooseTemporaryCredentialsProvider returns the aws provider that fits the scenario described by the current configuration.
-func ChooseTemporaryCredentialsProvider(awsConfig *confighelpers.Config, providerFactory STSProviderFactory) (aws.CredentialsProvider, error) {
-	unsupportedMessage := "%s is not yet supported by the AWS Shell Plugin. If you would like for this feature to be supported, upvote or take on its issue: %s"
-	if awsConfig.HasSSOStartURL() {
-		return nil, fmt.Errorf(unsupportedMessage, "SSO Authentication", "https://github.com/1Password/shell-plugins/issues/210")
+// GetTemporaryCredentialsProviderForProfile returns the aws provider that fits the scenario described by the current configuration.
+func GetTemporaryCredentialsProviderForProfile(awsConfig *confighelpers.Config, providerFactory STSProviderFactory, itemFields map[sdk.FieldName]string) (aws.CredentialsProvider, error) {
+	return getProviderForProfile(awsConfig, providerFactory, itemFields, nil)
+}
+
+// getProviderForProfile applies MFA once, on the long-lived keys at the chain root: AWS rejects GetSessionToken
+// signed with session credentials. mfaConfig is the profile nearest the root seen so far with MFA configured.
+func getProviderForProfile(awsConfig *confighelpers.Config, providerFactory STSProviderFactory, itemFields map[sdk.FieldName]string, mfaConfig *confighelpers.Config) (aws.CredentialsProvider, error) {
+	err := resolveLocalAnd1PasswordConfigurations(itemFields, awsConfig)
+	if err != nil {
+		return nil, err
 	}
 
+	unsupportedMessage := "%s is not yet supported by the AWS Shell Plugin. If you would like for this feature to be supported, upvote or take on its issue: %s"
 	if awsConfig.HasWebIdentity() {
 		return nil, fmt.Errorf(unsupportedMessage, "Web Identity Authentication", "https://github.com/1Password/shell-plugins/issues/209")
 	}
@@ -111,24 +127,42 @@ func ChooseTemporaryCredentialsProvider(awsConfig *confighelpers.Config, provide
 		return nil, fmt.Errorf(unsupportedMessage, "Credential Process Authentication", "https://github.com/1Password/shell-plugins/issues/213")
 	}
 
-	if awsConfig.HasSourceProfile() {
-		return nil, fmt.Errorf(unsupportedMessage, "Sourcing profiles", "https://github.com/1Password/shell-plugins/issues/212")
-	}
-
-	if awsConfig.HasRole() {
-		return providerFactory.NewAssumeRoleProvider(awsConfig), nil
+	// An SSO-configured profile can only reach this point as the source profile of a role
+	// chain: when it is the active profile, STSProvisioner.Provision has already yielded to
+	// the SSO Profile provisioner before this function is called. The SSO provisioner does
+	// not resolve role chains, so fail with a clear message instead of falling through to
+	// an access-key lookup that cannot succeed.
+	if awsConfig.HasSSOStartURL() || awsConfig.HasSSOSession() {
+		return nil, fmt.Errorf("profile %q is configured for AWS IAM Identity Center (SSO) and is not yet supported as the source profile of a role chain by the AWS Shell Plugin", awsConfig.ProfileName)
 	}
 
 	if awsConfig.HasMfaSerial() && awsConfig.MfaToken != "" {
-		return providerFactory.NewMFASessionTokenProvider(awsConfig), nil
+		mfaConfig = awsConfig
 	}
 
-	return providerFactory.NewAccessKeysProvider(), nil
+	var sourceCredentialsProvider aws.CredentialsProvider
+	if awsConfig.HasSourceProfile() {
+		sourceCredentialsProvider, err = getProviderForProfile(awsConfig.SourceProfile, providerFactory, itemFields, mfaConfig)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		sourceCredentialsProvider = providerFactory.NewAccessKeysProvider()
+		if mfaConfig != nil {
+			sourceCredentialsProvider = providerFactory.NewMFASessionTokenProvider(mfaConfig, sourceCredentialsProvider)
+		}
+	}
+
+	if awsConfig.HasRole() {
+		return providerFactory.NewAssumeRoleProvider(awsConfig, sourceCredentialsProvider), nil
+	}
+
+	return sourceCredentialsProvider, nil
 }
 
 type STSProviderFactory interface {
-	NewAssumeRoleProvider(awsConfig *confighelpers.Config) aws.CredentialsProvider
-	NewMFASessionTokenProvider(awsConfig *confighelpers.Config) aws.CredentialsProvider
+	NewAssumeRoleProvider(awsConfig *confighelpers.Config, sourcedCredentialsProvider aws.CredentialsProvider) aws.CredentialsProvider
+	NewMFASessionTokenProvider(awsConfig *confighelpers.Config, sourcedCredentialsProvider aws.CredentialsProvider) aws.CredentialsProvider
 	NewAccessKeysProvider() aws.CredentialsProvider
 }
 
@@ -139,34 +173,25 @@ type CacheProviderFactory struct {
 	ItemFields map[sdk.FieldName]string
 }
 
-func (m CacheProviderFactory) NewAssumeRoleProvider(awsConfig *confighelpers.Config) aws.CredentialsProvider {
+func (m CacheProviderFactory) NewAssumeRoleProvider(awsConfig *confighelpers.Config, sourcedCredentialsProvider aws.CredentialsProvider) aws.CredentialsProvider {
 	roleCacheKey := getRoleCacheKey(awsConfig.RoleARN, m.ItemFields[fieldname.AccessKeyID])
 	if m.InCache.Has(roleCacheKey) {
 		return NewStsCacheProvider(roleCacheKey, m.InCache)
 	}
 
 	cacheWriter := NewSTSCacheWriter(roleCacheKey, m.OutCache)
-
-	if awsConfig.HasMfaSerial() && awsConfig.MfaToken != "" {
-		return initAssumeRoleProvider(awsConfig, getSTSClient(awsConfig.Region, m.NewMFASessionTokenProvider(awsConfig)), cacheWriter)
-	}
-
-	return initAssumeRoleProvider(awsConfig, getSTSClient(awsConfig.Region, m.NewAccessKeysProvider()), cacheWriter)
+	return initAssumeRoleProvider(awsConfig, getSTSClient(awsConfig.Region, sourcedCredentialsProvider), cacheWriter)
 }
 
-func (m CacheProviderFactory) NewMFASessionTokenProvider(awsConfig *confighelpers.Config) aws.CredentialsProvider {
+func (m CacheProviderFactory) NewMFASessionTokenProvider(awsConfig *confighelpers.Config, sourcedCredentialsProvider aws.CredentialsProvider) aws.CredentialsProvider {
 	mfaCacheKey := getMfaCacheKey(m.ItemFields[fieldname.AccessKeyID])
 	if m.InCache.Has(mfaCacheKey) {
 		return NewStsCacheProvider(mfaCacheKey, m.InCache)
 	}
 
-	if awsConfig.NonChainedGetSessionTokenDuration == 0 {
-		awsConfig.NonChainedGetSessionTokenDuration = 15 * time.Minute // default to minimum duration of 15 minutes
-	}
-
 	return &mfaSessionTokenProvider{
 		SessionTokenProvider: confighelpers.SessionTokenProvider{
-			StsClient: getSTSClient(awsConfig.Region, m.NewAccessKeysProvider()),
+			StsClient: getSTSClient(awsConfig.Region, sourcedCredentialsProvider),
 			Duration:  awsConfig.NonChainedGetSessionTokenDuration,
 			Mfa:       confighelpers.NewMfa(awsConfig),
 		},
@@ -186,9 +211,18 @@ func getAWSAuthConfigurationForProfile(profile string) (*confighelpers.Config, e
 		return nil, err
 	}
 
+	if err = DetectSourceProfileLoop(profile, configFile); err != nil {
+		return nil, err
+	}
+
 	configLoader := confighelpers.ConfigLoader{
 		File:          configFile,
 		ActiveProfile: profile,
+		// default to minimum duration of 15 minutes for sessions. These can be overwritten by user settings
+		BaseConfig: confighelpers.Config{
+			AssumeRoleDuration:                defaultSessionDuration,
+			NonChainedGetSessionTokenDuration: defaultSessionDuration,
+		},
 	}
 
 	// loads configuration from both environment and config file
@@ -197,7 +231,33 @@ func getAWSAuthConfigurationForProfile(profile string) (*confighelpers.Config, e
 		return nil, err
 	}
 
+	// The config loader fills in the settings that a profile leaves out with those of the default profile.
+	// The AWS CLI does not do that, and for the SSO settings it would turn every profile without SSO settings
+	// into an SSO profile as soon as the default profile is one. Only keep the SSO settings of profiles that
+	// select SSO themselves, for the active profile and for the source profiles of a role chain.
+	for c := configuration; c != nil; c = c.SourceProfile {
+		if !profileSelectsSSO(configFile, c.ProfileName) {
+			clearSSOSettings(c)
+		}
+	}
+
 	return configuration, nil
+}
+
+// profileSelectsSSO reports whether the profile's own section in the config file selects AWS IAM Identity
+// Center (SSO), through either an `sso_session` or an `sso_start_url` setting.
+func profileSelectsSSO(configFile *confighelpers.ConfigFile, profile string) bool {
+	section, ok := configFile.ProfileSection(profile)
+	return ok && (section.SSOSession != "" || section.SSOStartURL != "")
+}
+
+func clearSSOSettings(awsConfig *confighelpers.Config) {
+	awsConfig.SSOSession = ""
+	awsConfig.SSOStartURL = ""
+	awsConfig.SSORegion = ""
+	awsConfig.SSORegistrationScopes = ""
+	awsConfig.SSOAccountID = ""
+	awsConfig.SSORoleName = ""
 }
 
 // resolveLocalAnd1PasswordConfigurations goes over configurations present in both local settings and 1Password and resolves conflicts using the following rules:
@@ -231,11 +291,9 @@ func resolveLocalAnd1PasswordConfigurations(itemFields map[sdk.FieldName]string,
 	}
 
 	if awsConfig.HasMfaSerial() && awsConfig.MfaToken == "" {
-		return fmt.Errorf("MFA failed: an MFA serial was found but no OTP has been set up in 1Password")
-	}
-
-	if !awsConfig.HasMfaSerial() && awsConfig.MfaToken != "" {
-		return fmt.Errorf("MFA failed: an OTP was found wihtout a corresponding MFA serial")
+		return fmt.Errorf(`MFA failed: MFA serial %q was detected on the associated item or in the config file for the selected profile, but no 'One-Time Password' field was found.
+Learn how to add an OTP field to your item:
+https://developer.1password.com/docs/cli/shell-plugins/aws/#optional-set-up-multi-factor-authentication`, awsConfig.MfaSerial)
 	}
 
 	if hasRegion && awsConfig.Region != "" && region != awsConfig.Region {
@@ -259,7 +317,7 @@ func (p assumeRoleProvider) Retrieve(ctx context.Context) (aws.Credentials, erro
 		return aws.Credentials{}, err
 	}
 
-	err = p.stsCacheWriter.Put(credentials)
+	err = p.Put(credentials)
 	if err != nil {
 		return aws.Credentials{}, err
 	}
@@ -268,9 +326,6 @@ func (p assumeRoleProvider) Retrieve(ctx context.Context) (aws.Credentials, erro
 }
 
 func initAssumeRoleProvider(awsConfig *confighelpers.Config, stsClient *sts.Client, cacheWriter stsCacheWriter) *assumeRoleProvider {
-	if awsConfig.AssumeRoleDuration == 0 {
-		awsConfig.AssumeRoleDuration = 15 * time.Minute // default to minimum duration of 15 minutes
-	}
 	return &assumeRoleProvider{
 		AssumeRoleProvider: confighelpers.AssumeRoleProvider{
 			StsClient:         stsClient,
@@ -299,7 +354,7 @@ func (p mfaSessionTokenProvider) Retrieve(ctx context.Context) (aws.Credentials,
 		return aws.Credentials{}, err
 	}
 
-	err = p.stsCacheWriter.Put(credentials)
+	err = p.Put(credentials)
 	if err != nil {
 		return aws.Credentials{}, err
 	}
@@ -354,4 +409,39 @@ func getSTSClient(region string, credsProvider aws.CredentialsProvider) *sts.Cli
 		Credentials: credsProvider,
 	}
 	return sts.NewFromConfig(clientConfig)
+}
+
+func DetectSourceProfileLoop(profile string, config *confighelpers.ConfigFile) error {
+	visited := make(map[string]bool)
+	sourceProfile := profile
+
+	for sourceProfile != "" {
+		if visited[sourceProfile] {
+			return fmt.Errorf("infinite loop in credential configuration detected. Attempting to load from profile %q which has already been visited", sourceProfile)
+		} else {
+			visited[sourceProfile] = true
+		}
+
+		profileSection, ok := config.ProfileSection(sourceProfile)
+		if !ok {
+			return fmt.Errorf("source profile %q does not exist in your AWS config file", sourceProfile)
+		}
+
+		sourceProfile = profileSection.SourceProfile
+
+		// profiles could source credentials from themselves. Ignore this case, as it gets gracefully handled later.
+		if profileSection.Name == sourceProfile {
+			break
+		}
+	}
+
+	return nil
+}
+
+func ExecuteSilently[input interface{}, output interface{}, e error](f func(input) (output, e)) func(input) (output, e) {
+	return func(i input) (output, e) {
+		log.SetOutput(io.Discard)
+		defer log.SetOutput(os.Stderr)
+		return f(i)
+	}
 }
