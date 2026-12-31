@@ -76,21 +76,26 @@ type Config struct {
 	} `yaml:"users"`
 }
 
-// configDir returns the directory gh reads its config from, using the same precedence as gh.
-func configDir() string {
+// hostsPath returns the path of the hosts.yml file gh reads, using the same precedence as gh.
+func hostsPath() string {
+	var path string
 	if ghConfigDir := os.Getenv("GH_CONFIG_DIR"); ghConfigDir != "" {
-		return ghConfigDir
+		path = filepath.Join(ghConfigDir, "hosts.yml")
+	} else if xdgConfigHome := os.Getenv("XDG_CONFIG_HOME"); xdgConfigHome != "" {
+		path = filepath.Join(xdgConfigHome, "gh", "hosts.yml")
+	} else {
+		return "~/.config/gh/hosts.yml"
 	}
 
-	if xdgConfigHome := os.Getenv("XDG_CONFIG_HOME"); xdgConfigHome != "" {
-		return filepath.Join(xdgConfigHome, "gh")
+	// gh doesn't expand ~ in these variables, but importer.TryFile does.
+	if strings.HasPrefix(path, "~/") {
+		return "./" + path
 	}
-
-	return "~/.config/gh"
+	return path
 }
 
 func TryGitHubConfigFile() sdk.Importer {
-	return importer.TryFile(filepath.Join(configDir(), "hosts.yml"), func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
+	return importer.TryFile(hostsPath(), func(ctx context.Context, contents importer.FileContents, in sdk.ImportInput, out *sdk.ImportAttempt) {
 		var config map[string]Config
 		if err := contents.ToYAML(&config); err != nil {
 			out.AddError(err)

@@ -1,11 +1,14 @@
 package github
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/1Password/shell-plugins/sdk"
 	"github.com/1Password/shell-plugins/sdk/plugintest"
 	"github.com/1Password/shell-plugins/sdk/schema/fieldname"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPersonalAccessTokenImporter(t *testing.T) {
@@ -188,6 +191,41 @@ func TestPersonalAccessTokenImporterConfigDir(t *testing.T) {
 				Files: files,
 				ExpectedCandidates: []sdk.ImportCandidate{
 					{Fields: map[sdk.FieldName]string{fieldname.Token: c.expectedToken}},
+				},
+			},
+		})
+	}
+}
+
+// gh doesn't expand a literal ~ in its environment variables, so it is a directory relative to the working directory.
+func TestPersonalAccessTokenImporterConfigDirLiteralTilde(t *testing.T) {
+	workDir := t.TempDir()
+	t.Chdir(workDir)
+
+	for name, c := range map[string]struct {
+		envVar string
+		value  string
+		path   string
+	}{
+		"GH_CONFIG_DIR":   {envVar: "GH_CONFIG_DIR", value: "~/custom", path: "~/custom/hosts.yml"},
+		"XDG_CONFIG_HOME": {envVar: "XDG_CONFIG_HOME", value: "~/xdg", path: "~/xdg/gh/hosts.yml"},
+	} {
+		t.Setenv("GH_CONFIG_DIR", "")
+		t.Setenv("XDG_CONFIG_HOME", "")
+		t.Setenv(c.envVar, c.value)
+
+		path := filepath.Join(workDir, c.path)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0700))
+		require.NoError(t, os.WriteFile(path, []byte("github.com:\n    oauth_token: ghp_workDirEXAMPLE\n"), 0600))
+
+		plugintest.TestImporter(t, PersonalAccessToken().Importer, map[string]plugintest.ImportCase{
+			name: {
+				Files: map[string]string{
+					// The same path in the home directory, which gh doesn't read.
+					c.path: "github.com:\n    oauth_token: ghp_homeEXAMPLE\n",
+				},
+				ExpectedCandidates: []sdk.ImportCandidate{
+					{Fields: map[sdk.FieldName]string{fieldname.Token: "ghp_workDirEXAMPLE"}},
 				},
 			},
 		})
