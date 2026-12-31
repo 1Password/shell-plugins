@@ -86,8 +86,8 @@ func (p Plugin) Validate() (bool, ValidationReport) {
 	})
 
 	report.AddCheck(ValidationCheck{
-		Description: "Do not specify plugin name in credential usage because credential is from the same plugin",
-		Assertion:   !UnnecessaryPluginNameDefined(p),
+		Description: "Omit the Plugin field when a credential belongs to the current plugin",
+		Assertion:   !redundantPluginNameDefined(p),
 		Severity:    ValidationSeverityWarning,
 	})
 
