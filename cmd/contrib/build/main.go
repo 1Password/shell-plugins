@@ -15,6 +15,9 @@ import (
 var PluginName string
 
 func main() {
+	// op stops this process once it no longer needs it, but can't if op itself gets killed first.
+	server.ExitWhenParentExits()
+
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: plugin.HandshakeConfig{
 			ProtocolVersion:  proto.Version,
