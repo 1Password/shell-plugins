@@ -88,6 +88,10 @@ type Charset struct {
 }
 
 func (c CredentialType) Validate() (bool, ValidationReport) {
+	return c.validate(false)
+}
+
+func (c CredentialType) validate(hasExecutableProvisioner bool) (bool, ValidationReport) {
 	report := ValidationReport{
 		Heading: fmt.Sprintf("Credential: %s", c.Name),
 		Checks:  []ValidationCheck{},
@@ -193,7 +197,7 @@ func (c CredentialType) Validate() (bool, ValidationReport) {
 
 	report.AddCheck(ValidationCheck{
 		Description: "Has a provisioner set",
-		Assertion:   c.DefaultProvisioner != nil,
+		Assertion:   c.DefaultProvisioner != nil || hasExecutableProvisioner,
 		Severity:    ValidationSeverityError,
 	})
 
