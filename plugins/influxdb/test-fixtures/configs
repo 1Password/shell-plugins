@@ -1,0 +1,31 @@
+[cloud]
+  url = "https://us-west-2-1.aws.cloud2.influxdata.com"
+  token = "q7RtZc0WmYx4LkV9sJd2uNbEXAMPLE=="
+  org = "1Password.com"
+
+[default]
+  url = "http://localhost:8086"
+  token = "BHsmEerxKV2yDaNNv31lPHMEXAMPLE"
+  org = "example-org"
+  active = true
+
+[password]
+  url = "http://influxdb.example.com:8086"
+  token = ""
+  org = "example-org"
+  cookie = "dXNlcjpwYXNzd29yZC1FWEFNUExF"
+# 
+# [eu-central]
+#   url = "https://eu-central-1-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-central]
+#   url = "https://us-central1-1.gcp.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
+# 
+# [us-west]
+#   url = "https://us-west-2-1.aws.cloud2.influxdata.com"
+#   token = "XXX"
+#   org = ""
